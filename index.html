@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ADMOPER GESTÃO</title>
+<meta name="theme-color" content="#14281d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ADMOPER">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon-48.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+  html,body{margin:0;height:100%;background:#14281d;overflow:hidden;font-family:Arial,Helvetica,sans-serif}
+  #app{position:fixed;inset:0;width:100%;height:100%;border:0;background:#14281d;padding-top:env(safe-area-inset-top);box-sizing:border-box}
+  #abre{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:#e8e2cf;background:#14281d;z-index:2;transition:opacity .4s}
+  #abre img{width:min(70vw,320px);background:#fff;border-radius:14px;padding:12px}
+  #abre .sp{width:34px;height:34px;border:4px solid #c9a22755;border-top-color:#c9a227;border-radius:50%;animation:g 1s linear infinite}
+  @keyframes g{to{transform:rotate(360deg)}}
+  #abre .t{font-size:14px;text-align:center;max-width:420px;padding:0 18px;line-height:1.45}
+  #abre button,#barra button{background:#c9a227;color:#14281d;border:0;border-radius:8px;padding:11px 18px;font-weight:bold;font-size:15px;cursor:pointer}
+  #barra{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));background:#1e3a2a;color:#fff;border:1px solid #c9a227;border-radius:10px;padding:10px 12px;display:none;align-items:center;gap:12px;z-index:3;box-shadow:0 6px 20px #0008;font-size:14px;width:min(92vw,440px);box-sizing:border-box}
+  #barra span{flex:1}
+  #barra button.n{background:transparent;color:#ccc;padding:8px}
+</style>
+</head>
+<body>
+<div id="abre"><img src="icons/logo.png" alt="ADMOPER"><div class="sp" id="sp"></div><div class="t" id="msg">Abrindo o ADMOPER…</div><button id="tentar" style="display:none">Tentar de novo</button></div>
+<iframe id="app" title="ADMOPER" allow="camera; microphone; geolocation; clipboard-read; clipboard-write; fullscreen; web-share"></iframe>
+<div id="barra"><span id="barraTxt">Nova versão do ADMOPER disponível.</span><button id="atual">Atualizar</button><button class="n" id="depois">Depois</button></div>
+<script src="config.js"></script>
+<script>
+(function () {
+  var fr = document.getElementById('app'), abre = document.getElementById('abre'), msg = document.getElementById('msg');
+  var tentar = document.getElementById('tentar'), sp = document.getElementById('sp'), barra = document.getElementById('barra');
+  var URL_APP = String(window.ADMOPER_URL || '');
+  function fonte() {
+    var q = location.search.replace(/^\?/, '');
+    return URL_APP + (q ? (URL_APP.indexOf('?') >= 0 ? '&' : '?') + q : '');
+  }
+  function falha(t) { sp.style.display = 'none'; msg.textContent = t; tentar.style.display = ''; abre.style.display = 'flex'; abre.style.opacity = 1; }
+  function carregar() {
+    if (!/^https:\/\/script\.google\.com\/.+\/exec/.test(URL_APP)) return falha('Link do servidor ainda não configurado.');
+    if (navigator.onLine === false) return falha('Sem conexão com a internet. O ADMOPER precisa de internet para abrir.');
+    sp.style.display = ''; tentar.style.display = 'none'; msg.textContent = 'Abrindo o ADMOPER…';
+    abre.style.display = 'flex'; abre.style.opacity = 1;
+    fr.src = fonte();
+  }
+  fr.addEventListener('load', function () { if (!fr.src) return; abre.style.opacity = 0; setTimeout(function () { abre.style.display = 'none'; }, 400); });
+  tentar.onclick = carregar;
+  window.addEventListener('online', function () { if (tentar.style.display !== 'none') carregar(); });
+  /* Conversa com o app (mensagens vindas do servidor do Google) */
+  window.addEventListener('message', function (e) {
+    if (!/(^https:\/\/script\.google\.com$)|(\.googleusercontent\.com$)/.test(e.origin)) return;
+    var d = e.data || {}; if (!d || d.admoper === undefined) return;
+    if (d.admoper === 'ola' && e.source) e.source.postMessage({ admoperCasca: 1, versaoCasca: 1, instalado: matchMedia('(display-mode: standalone)').matches || navigator.standalone === true }, e.origin);
+    if (d.admoper === 'novaVersao') { document.getElementById('barraTxt').textContent = 'Nova versão do ADMOPER disponível' + (d.versao ? ' (v' + d.versao + ')' : '') + '.'; barra.style.display = 'flex'; }
+    if (d.admoper === 'recarregar') { barra.style.display = 'none'; carregar(); }
+  });
+  document.getElementById('atual').onclick = function () { barra.style.display = 'none'; carregar(); };
+  document.getElementById('depois').onclick = function () { barra.style.display = 'none'; };
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+  carregar();
+})();
+</script>
+</body>
+</html>
