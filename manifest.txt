@@ -1,0 +1,21 @@
+{
+  "name": "A D M O P E R - 1 C I A P M A",
+  "short_name": "ADMOPER",
+  "description": "Demandas Administrativas e Operacionais — 1ª Cia PMA",
+  "lang": "pt-BR",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#14281d",
+  "theme_color": "#14281d",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Diário de bordo", "short_name": "Diário", "url": "./?diario=1", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A D M O P E R - 1 C I A P M A</title>
+<meta name="theme-color" content="#14281d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ADMOPER 1CIA PMA">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon-48.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+  html,body{margin:0;height:100%;background:#14281d;overflow:hidden;font-family:Arial,Helvetica,sans-serif}
+  #app{position:fixed;inset:0;width:100%;height:100%;border:0;background:#14281d;padding-top:env(safe-area-inset-top);box-sizing:border-box}
+  #abre{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:#e8e2cf;background:#14281d;z-index:2;transition:opacity .4s}
+  #abre img{width:min(70vw,320px);background:#fff;border-radius:14px;padding:12px}
+  #abre .sp{width:34px;height:34px;border:4px solid #c9a22755;border-top-color:#c9a227;border-radius:50%;animation:g 1s linear infinite}
+  @keyframes g{to{transform:rotate(360deg)}}
+  #abre .tit{font-size:clamp(15px,4.6vw,22px);font-weight:bold;letter-spacing:.02em;white-space:nowrap;color:#fff}
+  #abre .t{font-size:14px;text-align:center;max-width:420px;padding:0 18px;line-height:1.45}
+  #abre button,#barra button{background:#c9a227;color:#14281d;border:0;border-radius:8px;padding:11px 18px;font-weight:bold;font-size:15px;cursor:pointer}
+  #barra{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));background:#1e3a2a;color:#fff;border:1px solid #c9a227;border-radius:10px;padding:10px 12px;display:none;align-items:center;gap:12px;z-index:3;box-shadow:0 6px 20px #0008;font-size:14px;width:min(92vw,440px);box-sizing:border-box}
+  #barra span{flex:1}
+  #barra button.n{background:transparent;color:#ccc;padding:8px}
+  #bioToque{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:5}
+  #bioToque div{background:#1e3a2a;border:1px solid #c9a227;border-radius:14px;padding:22px;text-align:center;color:#fff;max-width:340px;font-size:15px;line-height:1.4}
+  #bioToque button{background:#c9a227;color:#14281d;border:0;border-radius:10px;padding:14px 20px;font-weight:bold;font-size:17px;margin-top:14px;cursor:pointer}
+  #bioToque button.n{background:transparent;color:#ccc;font-size:14px;padding:8px;margin-top:6px}
+</style>
+</head>
+<body>
+<div id="abre"><img src="icons/logo.png" alt="ADMOPER"><div class="tit" aria-label="ADMOPER 1ª Cia PMA">A D M O P E R - 1 C I A P M A</div><div class="sp" id="sp"></div><div class="t" id="msg">Abrindo o ADMOPER…</div><button id="tentar" style="display:none">Tentar de novo</button></div>
+<iframe id="app" title="ADMOPER" allow="camera; microphone; geolocation; clipboard-read; clipboard-write; fullscreen; web-share; publickey-credentials-get; publickey-credentials-create"></iframe>
+<div id="barra"><span id="barraTxt">Nova versão do ADMOPER disponível.</span><button id="atual">Atualizar</button><button class="n" id="depois">Depois</button></div>
+<div id="bioToque"><div><div style="font-size:42px">👆</div><div id="bioToqueTxt">Toque no botão para confirmar com a sua digital ou rosto.</div><button id="bioToqueOk">Usar biometria</button><br><button class="n" id="bioToqueNao">Cancelar</button></div></div>
+<script src="config.js"></script>
+<script>
+(function () {
+  var fr = document.getElementById('app'), abre = document.getElementById('abre'), msg = document.getElementById('msg');
+  var tentar = document.getElementById('tentar'), sp = document.getElementById('sp'), barra = document.getElementById('barra');
+  var URL_APP = String(window.ADMOPER_URL || '');
+  function fonte() {
+    var q = location.search.replace(/^\?/, '');
+    return URL_APP + (q ? (URL_APP.indexOf('?') >= 0 ? '&' : '?') + q : '');
+  }
+  function falha(t) { sp.style.display = 'none'; msg.textContent = t; tentar.style.display = ''; abre.style.display = 'flex'; abre.style.opacity = 1; }
+  function carregar() {
+    if (!/^https:\/\/script\.google\.com\/.+\/exec/.test(URL_APP)) return falha('Link do servidor ainda não configurado.');
+    if (navigator.onLine === false) return falha('Sem conexão com a internet. O ADMOPER precisa de internet para abrir.');
+    sp.style.display = ''; tentar.style.display = 'none'; msg.textContent = 'Abrindo o ADMOPER…';
+    abre.style.display = 'flex'; abre.style.opacity = 1;
+    fr.src = fonte();
+  }
+  fr.addEventListener('load', function () { if (!fr.src) return; abre.style.opacity = 0; setTimeout(function () { abre.style.display = 'none'; }, 400); });
+  tentar.onclick = carregar;
+  window.addEventListener('online', function () { if (tentar.style.display !== 'none') carregar(); });
+
+  /* 👆 Biometria (WebAuthn / passkey): a chave fica no aparelho; o servidor confere a assinatura. */
+  var BIO_LS = 'admoper_bio_contas';
+  function b64u(buf) { var b = new Uint8Array(buf), s = ''; for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function deB64u(t) { t = String(t).replace(/-/g, '+').replace(/_/g, '/'); while (t.length % 4) t += '='; var s = atob(t), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+  function bioContas() { try { return JSON.parse(localStorage.getItem(BIO_LS) || '[]'); } catch (e) { return []; } }
+  function bioGuardar(l) { try { localStorage.setItem(BIO_LS, JSON.stringify(l)); } catch (e) {} }
+  var bioSuporte = null;
+  function bioSuportado() {
+    if (bioSuporte) return bioSuporte;
+    bioSuporte = (window.PublicKeyCredential && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable)
+      ? PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(function () { return false; }) : Promise.resolve(false);
+    return bioSuporte;
+  }
+  function bioEstado(src, org) { bioSuportado().then(function (ok) { src.postMessage({ admoperCasca: 1, bio: { suportado: !!ok, contas: bioContas().map(function (c) { return { id: c.id, email: c.email, nome: c.nome }; }) } }, org); }); }
+  var toque = document.getElementById('bioToque');
+  /* chama a biometria; se o navegador exigir um toque nesta tela, mostra o botão "Usar biometria" */
+  function comToque(fn, txt) {
+    return new Promise(function (ok, falha) {
+      var t0 = Date.now();
+      fn().then(ok, function (e) {
+        if (e && e.name === 'NotAllowedError' && Date.now() - t0 < 600) {
+          document.getElementById('bioToqueTxt').textContent = txt; toque.style.display = 'flex';
+          document.getElementById('bioToqueOk').onclick = function () { toque.style.display = 'none'; fn().then(ok, falha); };
+          document.getElementById('bioToqueNao').onclick = function () { toque.style.display = 'none'; falha(e); };
+        } else falha(e);
+      });
+    });
+  }
+  function bioCadastrar(d, src, org) {
+    var resp = function (o) { o.admoperCasca = 1; o.bioResp = 'cadastro'; src.postMessage(o, org); };
+    comToque(function () {
+      return navigator.credentials.create({ publicKey: {
+        rp: { name: 'ADMOPER GESTÃO', id: location.hostname },
+        user: { id: new TextEncoder().encode(String(d.uid)), name: String(d.email), displayName: String(d.nome || d.email) },
+        challenge: deB64u(d.desafio),
+        pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+        authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' },
+        excludeCredentials: bioContas().filter(function (c) { return c.email === d.email; }).map(function (c) { return { type: 'public-key', id: deB64u(c.id) }; }),
+        timeout: 60000, attestation: 'none' } });
+    }, 'Toque no botão para ativar a entrada com a sua digital ou rosto.').then(function (cr) {
+      var r = cr.response, chave = r.getPublicKey && r.getPublicKey();
+      if (!chave) return resp({ ok: false, msg: 'Este navegador não informou a chave da biometria. Atualize o navegador.' });
+      resp({ ok: true, dados: { id: cr.id, alg: r.getPublicKeyAlgorithm(), chave: b64u(chave), clientDataJSON: b64u(r.clientDataJSON), aparelho: navigator.userAgent } });
+    }, function (e) { resp({ ok: false, cancelado: e && e.name === 'NotAllowedError', msg: (e && e.name === 'InvalidStateError') ? 'A biometria já está ativa neste aparelho.' : 'Biometria não ativada' + (e && e.name ? ' (' + e.name + ')' : '') + '.' }); });
+  }
+  function bioEntrar(d, src, org) {
+    var resp = function (o) { o.admoperCasca = 1; o.bioResp = 'entrar'; src.postMessage(o, org); };
+    var ids = (d.ids && d.ids.length ? d.ids : bioContas().map(function (c) { return c.id; }));
+    comToque(function () {
+      return navigator.credentials.get({ publicKey: { challenge: deB64u(d.desafio), rpId: location.hostname, userVerification: 'required', timeout: 60000,
+        allowCredentials: ids.map(function (id) { return { type: 'public-key', id: deB64u(id) }; }) } });
+    }, 'Toque no botão para entrar com a sua digital ou rosto.').then(function (cr) {
+      var r = cr.response;
+      resp({ ok: true, dados: { id: cr.id, authenticatorData: b64u(r.authenticatorData), clientDataJSON: b64u(r.clientDataJSON), signature: b64u(r.signature) } });
+    }, function (e) { resp({ ok: false, cancelado: e && e.name === 'NotAllowedError', msg: 'Biometria não confirmada' + (e && e.name ? ' (' + e.name + ')' : '') + '.' }); });
+  }
+  /* Conversa com o app (mensagens vindas do servidor do Google) */
+  window.addEventListener('message', function (e) {
+    if (!/(^https:\/\/script\.google\.com$)|(\.googleusercontent\.com$)/.test(e.origin)) return;
+    var d = e.data || {}; if (!d || d.admoper === undefined) return;
+    if (d.admoper === 'ola' && e.source) { e.source.postMessage({ admoperCasca: 1, versaoCasca: 2, instalado: matchMedia('(display-mode: standalone)').matches || navigator.standalone === true }, e.origin); bioEstado(e.source, e.origin); }
+    if (!e.source) return;
+    if (d.admoper === 'bioCadastrar') bioCadastrar(d, e.source, e.origin);
+    if (d.admoper === 'bioEntrar') bioEntrar(d, e.source, e.origin);
+    if (d.admoper === 'bioGuardar' && d.id) { var l = bioContas().filter(function (c) { return c.id !== d.id && c.email !== d.email; }); l.push({ id: String(d.id), email: String(d.email || ''), nome: String(d.nome || '') }); bioGuardar(l); bioEstado(e.source, e.origin); }
+    if (d.admoper === 'bioEsquecer') { bioGuardar(bioContas().filter(function (c) { return c.id !== d.id && (!d.email || c.email !== d.email); })); bioEstado(e.source, e.origin); }
+    if (d.admoper === 'novaVersao') { document.getElementById('barraTxt').textContent = 'Nova versão do ADMOPER disponível' + (d.versao ? ' (v' + d.versao + ')' : '') + '.'; barra.style.display = 'flex'; }
+    if (d.admoper === 'recarregar') { barra.style.display = 'none'; carregar(); }
+  });
+  document.getElementById('atual').onclick = function () { barra.style.display = 'none'; carregar(); };
+  document.getElementById('depois').onclick = function () { barra.style.display = 'none'; };
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+  carregar();
+})();
+</script>
+</body>
+</html>
