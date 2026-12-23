@@ -81,8 +81,9 @@
 <div id="sairMd"><div class="bx"><h3 id="sairH">Senha do gestor</h3><div id="sairTx">Digite a senha de saída do gestor ou de um auxiliar liberado.</div>
  <input type="password" id="sairSn" autocomplete="off" maxlength="40"><div id="sairMsg" style="min-height:1.3em;color:#a12"></div>
  <button type="button" id="sairOk" style="background:#0b5d2a;color:#fff">Continuar</button><button type="button" id="sairGrv" style="background:#c9a227;color:#14281d;display:none">🎙️ Gravar voz</button><button type="button" id="sairAtu" style="background:#1f4a30;color:#fff;display:none">🔄 Atualizar o terminal</button><button type="button" id="sairNo" style="background:#ddd">Cancelar</button></div></div>
-<div id="grv" style="position:fixed;inset:0;z-index:11;background:#0d1f15;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;font-family:Arial,sans-serif;padding:24px;box-sizing:border-box;text-align:center"><div style="font-size:15px;color:#c9a227;letter-spacing:1px">🎙️ GRAVAR A VOZ DO TERMINAL <span id="grvN"></span></div><div id="grvTx" style="font-size:clamp(28px,4.6vw,58px);line-height:1.25;max-width:1100px;margin:28px 0 18px;font-weight:bold"></div><div id="grvSt" style="font-size:22px;min-height:1.4em;margin-bottom:10px"></div><div id="grvNuvem" style="font-size:16px;color:#c9a227;min-height:1.3em;margin-bottom:6px"></div><div id="grvEnvio" style="display:none;align-items:center;gap:10px;margin-bottom:12px;font-size:16px;color:#fff"><div style="width:min(420px,70vw);height:16px;background:#24402f;border-radius:8px;overflow:hidden"><div id="grvEnvioB" style="height:100%;width:0;background:#4caf50;transition:width .3s"></div></div><b id="grvEnvioP">0%</b></div><div style="display:flex;align-items:center;gap:10px;margin-bottom:20px;font-size:15px;color:#a9bbad">🎤 <select id="grvMicSel" style="font-size:15px;padding:4px;max-width:420px"></select><div style="width:220px;height:14px;background:#24402f;border-radius:7px;overflow:hidden"><div id="grvNivel" style="height:100%;width:0;background:#4caf50;transition:width .08s"></div></div></div><div style="display:flex;align-items:center;gap:10px;margin-bottom:18px;font-size:16px;color:#fff">🔈 Volume do terminal <input type="range" id="grvVol" min="0" max="100" step="5" style="width:min(300px,50vw)"> <b id="grvVolP"></b> <button type="button" id="grvVolT" style="font-size:15px;padding:6px 12px;border:0;border-radius:8px;background:#1f4a30;color:#fff;cursor:pointer">▶ Testar</button></div><div id="grvBt" style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center"></div><div style="margin-top:22px;font-size:14px;color:#a9bbad;max-width:900px">Depois do bipe, leia em voz alta só o texto em branco. A gravação para sozinha quando você fica em silêncio. As gravações ficam guardadas neste computador.</div></div>
+<div id="grv" style="position:fixed;inset:0;z-index:11;background:#0d1f15;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;font-family:Arial,sans-serif;padding:24px;box-sizing:border-box;text-align:center"><div style="font-size:15px;color:#c9a227;letter-spacing:1px">🎙️ GRAVAR A VOZ DO TERMINAL <span id="grvN"></span></div><div id="grvTx" style="font-size:clamp(28px,4.6vw,58px);line-height:1.25;max-width:1100px;margin:28px 0 18px;font-weight:bold"></div><div id="grvSt" style="font-size:22px;min-height:1.4em;margin-bottom:10px"></div><div id="grvNuvem" style="font-size:16px;color:#c9a227;min-height:1.3em;margin-bottom:6px"></div><div id="grvEnvio" style="display:none;align-items:center;gap:10px;margin-bottom:12px;font-size:16px;color:#fff"><div style="width:min(420px,70vw);height:16px;background:#24402f;border-radius:8px;overflow:hidden"><div id="grvEnvioB" style="height:100%;width:0;background:#4caf50;transition:width .3s"></div></div><b id="grvEnvioP">0%</b></div><div style="display:flex;align-items:center;gap:10px;margin-bottom:20px;font-size:15px;color:#a9bbad">🎤 <select id="grvMicSel" style="font-size:15px;padding:4px;max-width:420px"></select><div style="width:220px;height:14px;background:#24402f;border-radius:7px;overflow:hidden"><div id="grvNivel" style="height:100%;width:0;background:#4caf50;transition:width .08s"></div></div></div><div style="display:flex;align-items:center;gap:10px;margin-bottom:18px;font-size:16px;color:#fff">🗣️ Voz do sistema <select id="grvVoz" style="font-size:15px;padding:4px;max-width:340px"></select> 🔈 Volume <input type="range" id="grvVol" min="0" max="100" step="5" style="width:min(300px,50vw)"> <b id="grvVolP"></b> <button type="button" id="grvVolT" style="font-size:15px;padding:6px 12px;border:0;border-radius:8px;background:#1f4a30;color:#fff;cursor:pointer">▶ Testar</button></div><div id="grvBt" style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center"></div><div style="margin-top:22px;font-size:14px;color:#a9bbad;max-width:900px">Depois do bipe, leia em voz alta só o texto em branco. A gravação para sozinha quando você fica em silêncio. As gravações ficam guardadas neste computador.</div></div>
 <div id="lembra" role="alert"></div>
+<button type="button" id="instrBt" style="position:fixed;right:14px;bottom:14px;z-index:7;display:none;font-family:Arial,sans-serif;font-size:18px;font-weight:bold;padding:12px 18px;border:0;border-radius:12px;background:#c9a227;color:#14281d;box-shadow:0 2px 10px rgba(0,0,0,.35);cursor:pointer">❓ Instruções de uso</button>
 <div id="saindo" style="position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;font-family:Arial,sans-serif"><div style="background:#fff;color:#14281d;border-radius:16px;padding:28px 32px;text-align:center;width:min(460px,90vw)"><div style="font-size:30px;font-weight:bold;margin-bottom:22px">🚪 Já está saindo?</div><button type="button" id="saiSim" style="font-size:24px;padding:14px 34px;border:0;border-radius:12px;background:#0b5d2a;color:#fff;font-weight:bold;margin:0 10px;cursor:pointer">Sim</button><button type="button" id="saiNao" style="font-size:24px;padding:14px 34px;border:0;border-radius:12px;background:#ddd;color:#14281d;font-weight:bold;margin:0 10px;cursor:pointer">Não</button></div></div>
 <div id="desc"><div class="dx" id="descX"><div class="dh" id="descH">--:--</div><div class="dt">TERMINAL ADMOPER ALMOXARIFADO · aproxime-se ou toque na tela</div></div></div>
 <div class="flut" id="flut"><button type="button" id="instalar">⬇ Instalar o terminal</button><button type="button" id="cheia" title="Tela cheia">⛶</button></div>
@@ -290,6 +291,9 @@
   /* v1.9: roteiro definido pelo Sargento Vidal (23/12) */
   var AVISO = 'Seja bem-vindo ao almoxarifado. Caso leve alguma coisa, não esqueça de cadastrar aqui no terminal, pois sair sem cadastro faz com que percamos o controle do estoque ou do material que levar. Lembre que tudo está sendo gravado pelas câmeras do corredor, então, mesmo que não cadastre o material, o registro da sua entrada aqui está gravado.';
   var OLHE = 'militar. Por favor, olhe bem para a câmera, para que eu possa identificar você.', OLA = 'Olá novamente,', SAINDO = 'Já está saindo?', ATE = 'Até mais.';
+  /* entrada: só a saudação; as orientações tocam quando a pessoa mexe no terminal (toque, clique ou tecla) */
+  var BEMVINDO = 'Seja bem-vindo ao almoxarifado.', ORIENTA = AVISO.replace(BEMVINDO + ' ', '');
+  var INSTR = 'Se você for retirar algum material para consumo do quartel aqui, escolha Retirar material de consumo. Se você for distribuir o material para outros pelotões ou postos, escolha Entregar material, e registre tudo que for entregue.';
   /* v1.8c: espera o Chrome carregar a lista de vozes (na 1ª fala ela vem vazia e o Chrome usava uma voz qualquer) */
   function comVoz(fn) { var vs = []; try { vs = speechSynthesis.getVoices() || []; } catch (e) {} if (vs.length) return fn();
     var feito = false, ok = function () { if (feito) return; feito = true; fn(); };
@@ -326,21 +330,29 @@
   function vistos() { var h = new Date(), d = h.getFullYear() + '-' + (h.getMonth() + 1) + '-' + h.getDate(), v = null;
     try { v = JSON.parse(localStorage.getItem('almox_vistos') || 'null'); } catch (e) {} if (!v || v.d !== d) v = { d: d, ids: {} }; return v; }
   function marcarVisto(id) { var v = vistos(); v.ids[id] = Date.now(); try { localStorage.setItem('almox_vistos', JSON.stringify(v)); } catch (e) {} }
+  /* gravações: 'lemb' guarda "Seja bem-vindo ao almoxarifado." e 'aviso' as orientações */
   function falar(q) {
     try {
       if (!('speechSynthesis' in window) && !window.Audio) return; VOZ.ult = Date.now();
       var nm = q ? nomeFala(q) : '';
       if (q && nm) {
-        if (vistos().ids[q.id]) return falarGravado(['ola', 'n_' + q.id], OLA + ' ' + nm + '.', true);
+        if (vistos().ids[q.id]) { if (VIS) VIS.orient = true; return falarGravado(['ola', 'n_' + q.id], OLA + ' ' + nm + '.', true); }
         marcarVisto(q.id);
-        return falarGravado([perK(), 'n_' + q.id, 'aviso'], saudacao() + ', ' + nm + '. ' + AVISO, true);
+        return falarGravado([perK(), 'n_' + q.id, 'lemb'], saudacao() + ', ' + nm + '. ' + BEMVINDO, true);
       }
-      falarGravado([perK(), 's_mil', 'aviso'], saudacao() + ', ' + OLHE + ' ' + AVISO, true);
+      falarGravado([perK(), 's_mil', 'lemb'], saudacao() + ', ' + OLHE + ' ' + BEMVINDO, true);
     } catch (e) {}
+  }
+  /* orientações: uma vez por visita, quando a pessoa mexe no terminal depois da saudação */
+  function orientar() {
+    if (!VIS || VIS.orient || !VIS.saudou || Date.now() - VIS.em > 600000) return; VIS.orient = true;
+    falarGravado(['aviso'], ORIENTA, true);
   }
   /* v1.7: escolhe a voz mais natural em português do Brasil: primeiro as vozes neurais (Edge: Microsoft Francisca/Thalita/Antonio
      Online Natural; Chrome: Google português do Brasil), depois a do Windows. As neurais precisam de internet; sem rede, fica a do Windows. */
   function melhorVoz() {
+    /* v2.0: a voz escolhida no Gravar voz, se existir neste computador */
+    try { var esc = localStorage.getItem('almox_voznome'); if (esc) { var ve = (speechSynthesis.getVoices() || []).filter(function (x) { return x.name === esc; })[0]; if (ve) return ve; } } catch (e) {}
     /* v1.8d: voz MASCULINA em português do Brasil. Edge: Microsoft Antonio Online (Natural). Chrome no Windows: Microsoft Daniel
        (vem com o pacote de fala pt-BR do Windows). Sem voz masculina, usa a melhor que houver. */
     var vs = []; try { vs = speechSynthesis.getVoices() || []; } catch (e) {}
@@ -380,8 +392,9 @@
       VIS.ultMov = agora; return;
     }
     acordar('movimento'); var t1 = Date.now();
-    if (agora - VOZ.ult >= VOZ.MIN) { VOZ.ult = agora; quemAgora(function (q) { if (M.tela === 'inicio') falar(q); }); }
-    VIS = { em: agora, ultMov: agora, uso: t1 };
+    var vis = { em: agora, ultMov: agora, uso: t1 };
+    if (agora - VOZ.ult >= VOZ.MIN) { VOZ.ult = agora; quemAgora(function (q) { if (M.tela === 'inicio') { vis.saudou = true; falar(q); } }); }
+    VIS = vis;
   }
   /* v1.9: na saída, pergunta "Já está saindo?" com Sim e Não. No Não, espera 2 minutos e volta à tela inicial. */
   var SAIQ = { ate: 0, tm: null, t2: null };
@@ -394,7 +407,12 @@
   document.getElementById('saiSim').onclick = function () { fecharSaida(); falarGravado(['ate'], ATE, true); };
   document.getElementById('saiNao').onclick = function () { fecharSaida(); SAIQ.ate = Date.now() + 120000; clearTimeout(SAIQ.t2);
     SAIQ.t2 = setTimeout(function () { SAIQ.ate = 0; VIS = null; if (M.tela === 'inicio' && !M.on) descansar(); }, 120000); };
+  /* v2.0: botão de instruções de uso na tela inicial (fala com a voz do computador) */
+  document.getElementById('instrBt').onclick = function () { M.ult = Date.now(); if (VIS) VIS.orient = true; dizer(INSTR, true); };
+  setInterval(function () { var b = document.getElementById('instrBt'), g = document.getElementById('grv'), sm = document.getElementById('sairMd');
+    b.style.display = (M.tela === 'inicio' && !M.on && (!g || g.style.display !== 'flex') && (!sm || sm.style.display !== 'flex') && !(window.ALMK_LIVRE && window.ALMK_LIVRE())) ? 'block' : 'none'; }, 700);
   window.ALMK_DESCANSO = { descansar: descansar, acordar: acordar, movimento: movimento, estado: function () { return { tela: M.tela, on: M.on, cam: !!M.stream, visita: !!VIS }; } };
+  ['mousedown', 'touchstart', 'keydown'].forEach(function (ev) { document.addEventListener(ev, function (e) { if (!e.target || !e.target.closest || !e.target.closest('#instrBt,#sairBt,#sairMd,#grv,#saindo')) orientar(); }, true); });
   ['mousedown', 'touchstart', 'keydown', 'wheel'].forEach(function (ev) { ds.addEventListener(ev, function (e) { e.preventDefault(); acordar('toque'); }); document.addEventListener(ev, function () { M.ult = Date.now(); }, true); });
   setInterval(function () { if (!M.on && M.tela === 'inicio' && !(window.ALMK_LIVRE && window.ALMK_LIVRE()) && Date.now() - M.ult > DESC_MS) descansar(); }, 5000);
   /* na tela inicial a câmera fica vigiando a porta (só compara quadros pequenos; nada é gravado) */
@@ -616,7 +634,7 @@
   function grvItens() {
     var cz = saudacao() + ',';
     var l = [{ k: 'p_bd', t: 'Bom dia,' }, { k: 'p_bt', t: 'Boa tarde,' }, { k: 'p_bn', t: 'Boa noite,' },
-      { k: 's_mil', c: cz, t: OLHE }, { k: 'aviso', t: AVISO }, { k: 'ola', t: OLA }, { k: 'saindo', t: SAINDO }, { k: 'ate', t: ATE }];
+      { k: 's_mil', c: cz, t: OLHE }, { k: 'lemb', t: BEMVINDO }, { k: 'aviso', t: ORIENTA }, { k: 'ola', t: OLA }, { k: 'saindo', t: SAINDO }, { k: 'ate', t: ATE }];
     (C.galLista || []).forEach(function (g) { var n = nomeFala(g); if (n) l.push({ k: 'n_' + g.id, c: cz, t: n + '.', quem: g.nome }); });
     return l;
   }
@@ -765,9 +783,13 @@
     oe('grv').style.display = 'flex';
     var vol = oe('grvVol'), volP = oe('grvVolP'), vAt = function () { volP.textContent = vol.value + '%'; };
     vol.value = Math.round(volume() * 100); vAt();
+    var sv = oe('grvVoz'), lv = function () { var vs = []; try { vs = (speechSynthesis.getVoices() || []).filter(function (x) { return /^pt/i.test(x.lang); }); } catch (e) {}
+        var at = melhorVoz(); sv.innerHTML = vs.map(function (x) { return '<option' + (at && at.name === x.name ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') || '<option>(nenhuma voz em português)</option>'; };
+    lv(); try { speechSynthesis.addEventListener('voiceschanged', lv, { once: true }); } catch (e) {}
+    sv.onchange = function () { try { localStorage.setItem('almox_voznome', sv.value); } catch (e) {} dizer(saudacao() + ', militar. Seja bem-vindo ao almoxarifado.', true); };
     vol.oninput = function () { vAt(); try { localStorage.setItem('almox_volume', String(vol.value / 100)); } catch (e) {} };
     vol.onchange = function () { dizer(saudacao() + ', militar.', true); };
-    oe('grvVolT').onclick = function () { falarGravado([perK(), 's_mil'], saudacao() + ', ' + OLHE, true); };
+    oe('grvVolT').onclick = function () { falarGravado([perK(), 's_mil', 'lemb'], saudacao() + ', militar. ' + BEMVINDO, true); };
     oe('grvBt').onclick = function (e) { var a = e.target && e.target.getAttribute && e.target.getAttribute('data-a'); if (!a || GRV.rec) return;
       if (a === 'rec') grvGravar(); else if (a === 'ouv') vozBlob(GRV.lista[GRV.i].k).then(function (b) { if (b) tocarBlobs([b]); });
       else if (a === 'ant') { if (GRV.i > 0) GRV.i--; grvMostra(); }
@@ -809,7 +831,7 @@
     if (d.almk === 'ola') { C.src = e.source; C.org = e.origin; env({ almk: 'casca', v: '1.5' }); O.viuOla = true; esconderOff(); setTimeout(mandarFila, 800); setTimeout(vozBaixar, 4000); return; }
     if (e.source !== C.src) return;
     if (d.almk === 'estado') { if (O.on) return; M.tela = String(d.tela || ''); M.ult = Date.now(); if (M.tela !== 'inicio' && M.on) acordar('tela'); return; }
-    if (d.almk === 'atividade') { M.ult = Date.now(); return; }
+    if (d.almk === 'atividade') { orientar(); M.ult = Date.now(); return; }
     if (d.almk === 'pacote' && d.p && d.p.ok && d.p.sal) { O.pac = d.p; gPut('pacote', d.p); return; }
     if (d.almk === 'filaOk') { filaOk(d.r); return; }
     if (d.almk === 'teclaAtualizar') { pedirSenhaAtualizar(); return; }
