@@ -81,7 +81,7 @@
 <div id="sairMd"><div class="bx"><h3 id="sairH">Senha do gestor</h3><div id="sairTx">Digite a senha de saída do gestor ou de um auxiliar liberado.</div>
  <input type="password" id="sairSn" autocomplete="off" maxlength="40"><div id="sairMsg" style="min-height:1.3em;color:#a12"></div>
  <button type="button" id="sairOk" style="background:#0b5d2a;color:#fff">Continuar</button><button type="button" id="sairGrv" style="background:#c9a227;color:#14281d;display:none">🎙️ Gravar voz</button><button type="button" id="sairNo" style="background:#ddd">Cancelar</button></div></div>
-<div id="grv" style="position:fixed;inset:0;z-index:11;background:#0d1f15;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;font-family:Arial,sans-serif;padding:24px;box-sizing:border-box;text-align:center"><div style="font-size:15px;color:#c9a227;letter-spacing:1px">🎙️ GRAVAR A VOZ DO TERMINAL <span id="grvN"></span></div><div id="grvTx" style="font-size:clamp(28px,4.6vw,58px);line-height:1.25;max-width:1100px;margin:28px 0 18px;font-weight:bold"></div><div id="grvSt" style="font-size:22px;min-height:1.4em;margin-bottom:22px"></div><div id="grvBt" style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center"></div><div style="margin-top:22px;font-size:14px;color:#a9bbad;max-width:900px">Depois do bipe, leia em voz alta só o texto em branco. A gravação para sozinha quando você fica em silêncio. As gravações ficam guardadas neste computador.</div></div>
+<div id="grv" style="position:fixed;inset:0;z-index:11;background:#0d1f15;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;font-family:Arial,sans-serif;padding:24px;box-sizing:border-box;text-align:center"><div style="font-size:15px;color:#c9a227;letter-spacing:1px">🎙️ GRAVAR A VOZ DO TERMINAL <span id="grvN"></span></div><div id="grvTx" style="font-size:clamp(28px,4.6vw,58px);line-height:1.25;max-width:1100px;margin:28px 0 18px;font-weight:bold"></div><div id="grvSt" style="font-size:22px;min-height:1.4em;margin-bottom:14px"></div><div style="display:flex;align-items:center;gap:10px;margin-bottom:20px;font-size:15px;color:#a9bbad">🎤 <select id="grvMicSel" style="font-size:15px;padding:4px;max-width:420px"></select><div style="width:220px;height:14px;background:#24402f;border-radius:7px;overflow:hidden"><div id="grvNivel" style="height:100%;width:0;background:#4caf50;transition:width .08s"></div></div></div><div id="grvBt" style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center"></div><div style="margin-top:22px;font-size:14px;color:#a9bbad;max-width:900px">Depois do bipe, leia em voz alta só o texto em branco. A gravação para sozinha quando você fica em silêncio. As gravações ficam guardadas neste computador.</div></div>
 <div id="lembra" role="alert"></div>
 <div id="desc"><div class="dx" id="descX"><div class="dh" id="descH">--:--</div><div class="dt">TERMINAL ADMOPER ALMOXARIFADO · aproxime-se ou toque na tela</div></div></div>
 <div class="flut" id="flut"><button type="button" id="instalar">⬇ Instalar o terminal</button><button type="button" id="cheia" title="Tela cheia">⛶</button></div>
@@ -547,8 +547,9 @@
   function sairReset() { oe('sairH').textContent = 'Senha do gestor'; oe('sairTx').textContent = SAI_TX; oe('sairSn').style.display = ''; oe('sairSn').value = '';
     oe('sairMsg').textContent = ''; oe('sairOk').textContent = 'Continuar'; oe('sairOk').onclick = sairConferir; oe('sairOk').disabled = false;
     oe('sairGrv').style.display = 'none'; oe('sairNo').textContent = 'Cancelar'; oe('sairNo').style.display = ''; }
-  oe('sairBt').onclick = function () { if (SAI.livre) return; sairReset(); oe('sairMd').style.display = 'flex'; setTimeout(function () { oe('sairSn').focus(); }, 50); };
-  oe('sairNo').onclick = function () { oe('sairMd').style.display = 'none'; sairReset(); };
+  oe('sairBt').onclick = function () { if (SAI.livre) return; calar(); if (M.tela === 'inicio') { SAI.tela = 'inicio'; M.tela = 'senha'; movDesligar(); } sairReset(); oe('sairMd').style.display = 'flex'; setTimeout(function () { oe('sairSn').focus(); }, 50); };
+  function sairVolta() { if (M.tela === 'senha') { M.tela = SAI.tela || 'inicio'; M.ult = Date.now(); } SAI.tela = ''; }
+  oe('sairNo').onclick = function () { oe('sairMd').style.display = 'none'; sairReset(); sairVolta(); };
   oe('sairSn').onkeydown = function (e) { if (e.key === 'Enter') oe('sairOk').click(); };
   function sairConferir() {
     if (SAI.livre) return; var sn = String(oe('sairSn').value || '');
@@ -566,8 +567,17 @@
     oe('sairOk').textContent = '⏻ Sair do terminal'; oe('sairOk').onclick = function () { liberar(nome); };
     oe('sairGrv').style.display = ''; oe('sairNo').textContent = 'Voltar ao terminal';
   }
-  function conferirSenha(sn, fim) { if (C.src && O.viuOla && !O.on) conferirServidor(sn).then(function (r) { if (r) fim(r); else conferirLocal(sn).then(fim); }); else conferirLocal(sn).then(fim); }
-  oe('sairGrv').onclick = function () { oe('sairMd').style.display = 'none'; sairReset(); grvAbrir(); };
+  /* v1.9: diz onde a senha foi conferida. Sem resposta do servidor, confere com as senhas guardadas neste computador
+     (que podem ser antigas: são guardadas quando alguém entra no terminal com internet). */
+  function conferirSenha(sn, fim) {
+    var local = function (motivo) { return conferirLocal(sn).then(function (r) {
+      if (r && !r.ok && /não confere/i.test(r.msg || '')) { var d = O.pac && O.pac.em ? new Date(O.pac.em) : null, z = function (n) { return ('0' + n).slice(-2); };
+        r.msg = 'Senha não confere com as senhas guardadas neste computador' + (d ? ' (de ' + z(d.getDate()) + '/' + z(d.getMonth() + 1) + ' ' + z(d.getHours()) + ':' + z(d.getMinutes()) + ')' : '') + '. ' + motivo; }
+      return r; }).then(fim); };
+    if (C.src && O.viuOla && !O.on) conferirServidor(sn).then(function (r) { if (r) { if (!r.ok && /não confere/i.test(r.msg || '')) r.msg = 'Senha não confere (conferida no servidor).'; fim(r); } else local('O servidor não respondeu; tente de novo em alguns segundos.'); });
+    else local('A tela do terminal ainda não conectou ao servidor; espere ela carregar e tente de novo.');
+  }
+  oe('sairGrv').onclick = function () { oe('sairMd').style.display = 'none'; sairReset(); sairVolta(); grvAbrir(); };
 
   /* ===== v1.8d: gravar a voz do terminal (teleprompter) =====
      Mostra cada frase em letras grandes; depois do bipe grava, para no silêncio e guarda neste computador (IndexedDB).
@@ -582,8 +592,32 @@
     return l;
   }
   function vozBlob(k) { return PRONTO.then(function () { return IDB ? gGet('voz:' + k) : null; }); }
+  /* microfone: o escolhido antes, senão o da webcam (mesmo groupId da câmera), senão o padrão do Windows */
   function grvMic() { if (GRV.st && GRV.st.active) return Promise.resolve(GRV.st);
-    return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false }).then(function (s) { GRV.st = s; return s; }); }
+    var md = navigator.mediaDevices, pede = function (id) { return md.getUserMedia({ audio: { deviceId: id ? { exact: id } : undefined, echoCancellation: false, noiseSuppression: true, autoGainControl: true }, video: false }); };
+    var escolhido = ''; try { escolhido = localStorage.getItem('almox_mic') || ''; } catch (e) {}
+    return pede(escolhido).catch(function () { return pede(''); }).then(function (s) {
+      GRV.st = s;
+      return md.enumerateDevices().then(function (ds) {
+        var mics = ds.filter(function (d) { return d.kind === 'audioinput'; }), cams = ds.filter(function (d) { return d.kind === 'videoinput'; });
+        var atual = (s.getAudioTracks()[0] || {}).getSettings ? s.getAudioTracks()[0].getSettings().deviceId : '';
+        if (!escolhido) { var web = mics.filter(function (m) { return m.deviceId !== 'default' && m.deviceId !== 'communications' && cams.some(function (c) { return c.groupId && c.groupId === m.groupId; }); })[0];
+          if (web && web.deviceId !== atual) { s.getTracks().forEach(function (t) { t.stop(); }); return pede(web.deviceId).then(function (s2) { GRV.st = s2; grvMicLista(mics, web.deviceId); return s2; }); } }
+        grvMicLista(mics, atual || escolhido); return s;
+      }).catch(function () { return s; });
+    }).then(function (s) { grvMedidor(s); return s; });
+  }
+  function grvMicLista(mics, atual) { var sel = oe('grvMicSel'); if (!sel) return;
+    sel.innerHTML = mics.map(function (m, i) { return '<option value="' + esc(m.deviceId) + '"' + (m.deviceId === atual ? ' selected' : '') + '>' + esc(m.label || ('Microfone ' + (i + 1))) + '</option>'; }).join('');
+    sel.onchange = function () { try { localStorage.setItem('almox_mic', sel.value); } catch (e) {} try { if (GRV.st) GRV.st.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} GRV.st = null; grvMic().catch(grvMicErro); }; }
+  function grvMedidor(s) { try { var c = GRV.ctx || (GRV.ctx = new (window.AudioContext || window.webkitAudioContext)()); if (c.resume) c.resume();
+      var an = c.createAnalyser(); an.fftSize = 1024; c.createMediaStreamSource(s).connect(an); GRV.an = an; var b = new Float32Array(an.fftSize);
+      clearInterval(GRV.tmed); GRV.tmed = setInterval(function () { if (oe('grv').style.display === 'none') return clearInterval(GRV.tmed); an.getFloatTimeDomainData(b); var q = 0; for (var j = 0; j < b.length; j++) q += b[j] * b[j]; q = Math.sqrt(q / b.length); GRV.nivel = q; oe('grvNivel').style.width = Math.min(100, Math.round(q * 900)) + '%'; }, 80);
+    } catch (e) {} }
+  function grvMicErro(e) { var n = e && e.name;
+    oe('grvSt').textContent = n === 'NotFoundError' || n === 'OverconstrainedError' ? '⚠️ Nenhum microfone encontrado. Conecte um microfone (ou a webcam com microfone).'
+      : n === 'NotAllowedError' || n === 'SecurityError' ? '⚠️ Microfone bloqueado. No Windows: Configurações › Privacidade › Microfone › permitir para aplicativos da área de trabalho.'
+      : n === 'NotReadableError' ? '⚠️ O microfone está em uso por outro programa. Feche-o e tente de novo.' : '⚠️ O microfone não ligou.'; }
   function bipe() { return new Promise(function (res) { try { var c = GRV.ctx || (GRV.ctx = new (window.AudioContext || window.webkitAudioContext)()); if (c.resume) c.resume();
     var o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; g.gain.value = 0.25; o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + 0.22); setTimeout(res, 380); } catch (e) { res(); } }); }
   function grvMostra(msg) {
@@ -598,26 +632,27 @@
     });
   }
   function grvGravar() {
-    var it = GRV.lista[GRV.i]; if (!it || GRV.rec) return; oe('grvBt').innerHTML = '';
-    if (!window.MediaRecorder) { oe('grvSt').textContent = '⚠️ Este navegador não grava áudio.'; return grvMostra('⚠️ Este navegador não grava áudio.'); }
+    var it = GRV.lista[GRV.i]; if (!it || GRV.rec) return; oe('grvBt').innerHTML = ''; calar();
+    if (!window.MediaRecorder) return grvMostra('⚠️ Este navegador não grava áudio.');
     oe('grvSt').textContent = 'Prepare-se…';
     grvMic().then(function (s) {
+      var piso = GRV.nivel || 0;
       return bipe().then(function () {
-        var c = GRV.ctx, an = c.createAnalyser(); an.fftSize = 1024; c.createMediaStreamSource(s).connect(an);
-        var buf = new Float32Array(an.fftSize), ped = [], rec = new MediaRecorder(s), ini = Date.now(), falou = 0, cala = 0;
+        var ped = [], rec = new MediaRecorder(s), ini = Date.now(), falou = 0, cala = 0, pico = 0, lim = Math.max(0.006, Math.min(0.03, piso * 3));
         GRV.rec = rec; rec.ondataavailable = function (e) { if (e.data && e.data.size) ped.push(e.data); };
         rec.onstop = function () { clearInterval(GRV.tm); GRV.rec = null;
-          if (!falou) return grvMostra('🤔 Não ouvi nada. Fale mais perto do microfone e grave de novo.');
           var b = new Blob(ped, { type: rec.mimeType || 'audio/webm' });
-          gPut('voz:' + it.k, b).then(function (ok) { if (!ok) return grvMostra('⚠️ Não consegui guardar a gravação neste computador.'); grvMostra('✅ Gravado. Ouvindo…'); tocarBlobs([b]); }); };
+          if (!b.size || pico < 0.004) return grvMostra('🤔 Não chegou som do microfone escolhido. Veja se a barra verde mexe quando você fala; se não mexer, escolha outro microfone na lista.');
+          gPut('voz:' + it.k, b).then(function (ok) { if (!ok) return grvMostra('⚠️ Não consegui guardar a gravação neste computador.');
+            grvMostra(falou ? '✅ Gravado. Ouvindo…' : '✅ Gravado, mas o som ficou baixo. Ouça; se estiver ruim, fale mais perto e regrave.'); tocarBlobs([b]); }); };
         rec.start(); oe('grvSt').innerHTML = '🔴 Gravando… leia agora';
         GRV.tm = setInterval(function () {
-          an.getFloatTimeDomainData(buf); var q = 0; for (var j = 0; j < buf.length; j++) q += buf[j] * buf[j]; q = Math.sqrt(q / buf.length);
-          var t = Date.now() - ini; if (q > 0.03) { falou = falou || t; cala = 0; } else if (falou) cala += 100;
-          if ((falou && cala >= 1300) || (!falou && t > 7000) || t > 20000) { try { rec.stop(); } catch (e) {} }
+          var q = GRV.nivel || 0, t = Date.now() - ini; if (q > pico) pico = q;
+          if (q > lim) { falou = falou || t; cala = 0; } else if (falou) cala += 100;
+          if ((falou && cala >= 1500) || (!falou && t > 8000) || t > 20000) { try { rec.stop(); } catch (e) {} }
         }, 100);
       });
-    }).catch(function () { grvMostra('⚠️ O microfone não ligou. Confira se está conectado e se outro programa não está usando.'); });
+    }).catch(function (e) { grvMicErro(e); setTimeout(function () { grvMostra(oe('grvSt').textContent); }, 10); });
   }
   var AUD = null;
   function tocarBlobs(bs, fim) { try { if (AUD) { AUD.pause(); AUD = null; } } catch (e) {} var i = 0;
@@ -628,8 +663,9 @@
   function falarGravado(ks, txt, limpar) {
     Promise.all(ks.map(vozBlob)).then(function (bs) { if (bs.every(Boolean)) { try { if (limpar) speechSynthesis.cancel(); } catch (e) {} tocarBlobs(bs); } else dizer(txt, limpar); }).catch(function () { dizer(txt, limpar); });
   }
+  function calar() { try { speechSynthesis.cancel(); } catch (e) {} try { if (AUD) { AUD.pause(); AUD = null; } } catch (e) {} clearTimeout(VOZ.tl); }
   function grvAbrir() {
-    GRV.lista = grvItens(); GRV.i = 0; GRV.prev = M.tela; M.tela = 'gravar'; movDesligar(); if (M.on) acordar('tela');
+    calar(); GRV.lista = grvItens(); GRV.i = 0; GRV.prev = M.tela; M.tela = 'gravar'; movDesligar(); if (M.on) acordar('tela');
     oe('grv').style.display = 'flex';
     oe('grvBt').onclick = function (e) { var a = e.target && e.target.getAttribute && e.target.getAttribute('data-a'); if (!a || GRV.rec) return;
       if (a === 'rec') grvGravar(); else if (a === 'ouv') vozBlob(GRV.lista[GRV.i].k).then(function (b) { if (b) tocarBlobs([b]); });
@@ -637,8 +673,9 @@
       else if (a === 'prox') { if (GRV.i < GRV.lista.length - 1) { GRV.i++; grvMostra(); vozBlob(GRV.lista[GRV.i].k).then(function (b) { if (!b) setTimeout(grvGravar, 1200); }); } else grvMostra('🎉 Fim da lista. Toque em Fechar.'); }
       else if (a === 'fim') grvFechar(); };
     grvMostra(GRV.lista.length > 6 ? '' : 'A lista de militares ainda não chegou do servidor. Grave as frases e abra de novo daqui a pouco para os nomes.');
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) grvMic().catch(function (e) { grvMicErro(e); });
   }
-  function grvFechar() { try { if (GRV.rec) GRV.rec.stop(); } catch (e) {} clearInterval(GRV.tm);
+  function grvFechar() { try { if (GRV.rec) GRV.rec.stop(); } catch (e) {} clearInterval(GRV.tm); clearInterval(GRV.tmed);
     try { if (GRV.st) GRV.st.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} GRV.st = null;
     oe('grv').style.display = 'none'; M.tela = GRV.prev || 'inicio'; M.ult = Date.now(); }
   window.ALMK_GRAVAR = { abrir: grvAbrir, fechar: grvFechar, itens: grvItens, galeria: function (l) { preparaGaleria(l); } };
