@@ -381,6 +381,7 @@
   function oInicio() {
     O.ses = null; O.dest = ''; O.car = {}; clearTimeout(O.tInat); oe('oQ').innerHTML = ''; oe('oSair').style.visibility = 'hidden'; aviso(); marcar('inicio');
     var p = O.pac, h = '<div class="tit"><b>TERMINAL ADMOPER ALMOXARIFADO</b><small>1CIA PMA</small></div><div class="per">' + saud() + ', militar. Seja bem-vindo ao almoxarifado. O que vai querer hoje?</div>';
+    if (navigator.onLine !== false) h += '<div class="bx">⚠️ A internet está ligada, mas o servidor do ADMOPER não abriu o terminal. Confira se a implantação do Apps Script está com o Codigo.gs novo (Implantar › Gerenciar implantações › lápis › Nova versão).</div>';
     if (!p) { h += '<div class="bx">Sem internet, e este computador ainda não guardou os dados do terminal. Eles são guardados na primeira vez que alguém autorizado entra com a internet funcionando.</div>'; oe('oC').innerHTML = h; return; }
     h += '<div class="menu">' + (p.cfg.retirada !== false ? '<button type="button" class="opc" id="oRet"><div class="ic">📦</div><h2>Retirar material de consumo</h2><p>Sem termo. Fica guardado e vai para o estoque quando a rede voltar.' + ((p.cfg.catsTermo || []).length ? ' ' + esc(p.cfg.catsTermo.join(', ')) + ' só sai com termo de entrega.' : '') + '</p></button>' : '')
       + (p.cfg.entrega !== false ? '<button type="button" class="opc" id="oEnt"><div class="ic">🚚</div><h2>Entregar material</h2><p>Termos do posto/pelotão: registrar quem recebeu. Imprimir ou assinar fica para quando a rede voltar.</p></button>' : '') + '</div>'
