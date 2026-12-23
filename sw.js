@@ -1,5 +1,5 @@
 /* Guarda só a "casca" (tela de abertura e ícones). Os dados e o app vêm sempre do servidor. */
-const CACHE = 'admoper-casca-v3';
+const CACHE = 'admoper-casca-v4';
 const ARQS = ['./', './index.html', './config.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/logo.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQS)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {

@@ -29,6 +29,14 @@
   #bioToque div{background:#1e3a2a;border:1px solid #c9a227;border-radius:14px;padding:22px;text-align:center;color:#fff;max-width:340px;font-size:15px;line-height:1.4}
   #bioToque button{background:#c9a227;color:#14281d;border:0;border-radius:10px;padding:14px 20px;font-weight:bold;font-size:17px;margin-top:14px;cursor:pointer}
   #bioToque button.n{background:transparent;color:#ccc;font-size:14px;padding:8px;margin-top:6px}
+  #ajuda{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));width:min(94vw,460px);box-sizing:border-box;background:#1e3a2a;color:#fff;border:1px solid #c9a227;border-radius:12px;padding:14px 14px 10px;z-index:4;display:none;box-shadow:0 6px 24px #000a;font-size:15px;line-height:1.45}
+  #ajuda b{color:#f2d16b}
+  #ajuda .bt{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap}
+  #ajuda button{background:#c9a227;color:#14281d;border:0;border-radius:8px;padding:10px 14px;font-weight:bold;font-size:15px;cursor:pointer}
+  #ajuda button.n{background:transparent;color:#ccc}
+  #falhou{position:fixed;inset:0;background:#14281d;color:#e8e2cf;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:6;padding:24px;text-align:center;font-size:15px;line-height:1.5}
+  #falhou button{background:#c9a227;color:#14281d;border:0;border-radius:10px;padding:14px 20px;font-weight:bold;font-size:17px;cursor:pointer}
+  #falhou button.n{background:transparent;color:#ccc;font-size:14px;padding:8px}
 </style>
 </head>
 <body>
@@ -36,6 +44,8 @@
 <iframe id="app" title="ADMOPER" allow="camera; microphone; geolocation; clipboard-read; clipboard-write; fullscreen; web-share; publickey-credentials-get; publickey-credentials-create"></iframe>
 <div id="barra"><span id="barraTxt">Nova versão do ADMOPER disponível.</span><button id="atual">Atualizar</button><button class="n" id="depois">Depois</button></div>
 <div id="bioToque"><div><div style="font-size:42px">👆</div><div id="bioToqueTxt">Toque no botão para confirmar com a sua digital ou rosto.</div><button id="bioToqueOk">Usar biometria</button><br><button class="n" id="bioToqueNao">Cancelar</button></div></div>
+<div id="ajuda"><div id="ajudaTxt"></div><div class="bt"><button class="n" id="ajudaNao">Agora não</button><button id="ajudaOk" style="display:none">📲 Instalar o app</button></div></div>
+<div id="falhou"><div style="font-size:42px">📱</div><div id="falhouTxt">O ADMOPER não abriu dentro do app neste aparelho.</div><button id="falhouAbrir">Abrir o ADMOPER</button><button class="n" id="falhouTentar">Tentar de novo aqui</button></div>
 <script src="config.js"></script>
 <script>
 (function () {
@@ -52,7 +62,8 @@
     if (navigator.onLine === false) return falha('Sem conexão com a internet. O ADMOPER precisa de internet para abrir.');
     sp.style.display = ''; tentar.style.display = 'none'; msg.textContent = 'Abrindo o ADMOPER…';
     abre.style.display = 'flex'; abre.style.opacity = 1;
-    fr.src = fonte();
+    if (lsG('admoper_direto') === '1' && navigator.onLine !== false) { location.replace(fonte()); return; }
+    fr.src = fonte(); vigiar();
   }
   fr.addEventListener('load', function () { if (!fr.src) return; abre.style.opacity = 0; setTimeout(function () { abre.style.display = 'none'; }, 400); });
   tentar.onclick = carregar;
@@ -114,6 +125,38 @@
       resp({ ok: true, dados: { id: cr.id, authenticatorData: b64u(r.authenticatorData), clientDataJSON: b64u(r.clientDataJSON), signature: b64u(r.signature) } });
     }, function (e) { resp({ ok: false, cancelado: e && e.name === 'NotAllowedError', msg: 'Biometria não confirmada' + (e && e.name ? ' (' + e.name + ')' : '') + '.' }); });
   }
+
+  /* v4: ajuda para instalar (iPhone, Android antigo, navegador do WhatsApp) e plano B quando o app não abre dentro da casca */
+  var UA = navigator.userAgent || '';
+  var IOS = /iPhone|iPad|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var ANDROID = /Android/.test(UA);
+  var INAPP = /WhatsApp|FBAN|FBAV|Instagram|Line\/|; wv\)|GSA\//.test(UA) || (IOS && !/Safari\//.test(UA)) || (IOS && /CriOS|FxiOS|EdgiOS/.test(UA));
+  var INSTALADO = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  var ajuda = document.getElementById('ajuda'), ajudaTxt = document.getElementById('ajudaTxt'), ajudaOk = document.getElementById('ajudaOk');
+  var pedido = null;
+  function lsG(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsS(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+  function mostrarAjuda(html, comBotao) { if (INSTALADO || lsG('admoper_ajudaNao')) return; ajudaTxt.innerHTML = html; ajudaOk.style.display = comBotao ? '' : 'none'; ajuda.style.display = 'block'; }
+  document.getElementById('ajudaNao').onclick = function () { ajuda.style.display = 'none'; lsS('admoper_ajudaNao', String(Date.now())); };
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); pedido = e; mostrarAjuda('Instale o <b>ADMOPER</b> no seu celular para abrir como um aplicativo.', true); });
+  ajudaOk.onclick = function () { if (!pedido) return; pedido.prompt(); pedido.userChoice.then(function () { pedido = null; ajuda.style.display = 'none'; }); };
+  window.addEventListener('appinstalled', function () { ajuda.style.display = 'none'; });
+  setTimeout(function () {
+    if (INSTALADO || pedido) return;
+    if (IOS && INAPP) mostrarAjuda('<b>Para instalar no iPhone:</b> este link abriu dentro do WhatsApp. Toque em <b>⋯</b> ou no ícone da <b>bússola</b> e escolha <b>Abrir no Safari</b>. No Safari, toque em <b>Compartilhar ⬆️</b> e em <b>Adicionar à Tela de Início</b>.');
+    else if (IOS) mostrarAjuda('<b>Para instalar no iPhone:</b> toque em <b>Compartilhar ⬆️</b> (na barra do Safari) e depois em <b>Adicionar à Tela de Início</b>.');
+    else if (ANDROID && INAPP) mostrarAjuda('<b>Para instalar:</b> este link abriu dentro do WhatsApp. Toque em <b>⋮</b> e escolha <b>Abrir no Chrome</b>. No Chrome, toque em <b>⋮</b> e em <b>Instalar app</b>.');
+    else if (ANDROID) mostrarAjuda('<b>Para instalar:</b> no Chrome, toque em <b>⋮</b> e em <b>Instalar app</b>. Em celulares mais antigos aparece <b>Adicionar à tela inicial</b>: pode usar, o ícone abre o ADMOPER do mesmo jeito.');
+  }, 4000);
+  /* Plano B: se o app não responder dentro da casca (ex.: iPhone bloqueia o login do Google dentro de quadros), abre direto */
+  var falhou = document.getElementById('falhou'), respondeu = false, vigia = null;
+  window.addEventListener('message', function (e) { if (/(^https:\/\/script\.google\.com$)|(\.googleusercontent\.com$)/.test(e.origin) && e.data && e.data.admoper === 'ola') { respondeu = true; falhou.style.display = 'none'; if (vigia) clearTimeout(vigia); } });
+  function abrirDireto() { lsS('admoper_direto', '1'); location.href = fonte(); }
+  function vigiar() { respondeu = false; if (vigia) clearTimeout(vigia); vigia = setTimeout(function () { if (respondeu || navigator.onLine === false) return;
+    document.getElementById('falhouTxt').innerHTML = IOS ? 'No iPhone, o ADMOPER precisa abrir direto no endereço do Google, porque o iPhone bloqueia o login dentro do app.<br><br>Toque abaixo. Neste aparelho ele passa a abrir direto.' : 'O ADMOPER não abriu dentro do app neste aparelho. Toque abaixo para abrir direto.';
+    falhou.style.display = 'flex'; }, IOS ? 15000 : 25000); }
+  document.getElementById('falhouAbrir').onclick = abrirDireto;
+  document.getElementById('falhouTentar').onclick = function () { lsS('admoper_direto', null); falhou.style.display = 'none'; carregar(); };
   /* Conversa com o app (mensagens vindas do servidor do Google) */
   window.addEventListener('message', function (e) {
     if (!/(^https:\/\/script\.google\.com$)|(\.googleusercontent\.com$)/.test(e.origin)) return;
