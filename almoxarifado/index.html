@@ -81,7 +81,7 @@
 <div id="sairMd"><div class="bx"><h3 id="sairH">Senha do gestor</h3><div id="sairTx">Digite a senha de saída do gestor ou de um auxiliar liberado.</div>
  <input type="password" id="sairSn" autocomplete="off" maxlength="40"><div id="sairMsg" style="min-height:1.3em;color:#a12"></div>
  <button type="button" id="sairOk" style="background:#0b5d2a;color:#fff">Continuar</button><button type="button" id="sairGrv" style="background:#c9a227;color:#14281d;display:none">🎙️ Gravar voz</button><button type="button" id="sairNo" style="background:#ddd">Cancelar</button></div></div>
-<div id="grv" style="position:fixed;inset:0;z-index:11;background:#0d1f15;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;font-family:Arial,sans-serif;padding:24px;box-sizing:border-box;text-align:center"><div style="font-size:15px;color:#c9a227;letter-spacing:1px">🎙️ GRAVAR A VOZ DO TERMINAL <span id="grvN"></span></div><div id="grvTx" style="font-size:clamp(28px,4.6vw,58px);line-height:1.25;max-width:1100px;margin:28px 0 18px;font-weight:bold"></div><div id="grvSt" style="font-size:22px;min-height:1.4em;margin-bottom:14px"></div><div style="display:flex;align-items:center;gap:10px;margin-bottom:20px;font-size:15px;color:#a9bbad">🎤 <select id="grvMicSel" style="font-size:15px;padding:4px;max-width:420px"></select><div style="width:220px;height:14px;background:#24402f;border-radius:7px;overflow:hidden"><div id="grvNivel" style="height:100%;width:0;background:#4caf50;transition:width .08s"></div></div></div><div id="grvBt" style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center"></div><div style="margin-top:22px;font-size:14px;color:#a9bbad;max-width:900px">Depois do bipe, leia em voz alta só o texto em branco. A gravação para sozinha quando você fica em silêncio. As gravações ficam guardadas neste computador.</div></div>
+<div id="grv" style="position:fixed;inset:0;z-index:11;background:#0d1f15;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;font-family:Arial,sans-serif;padding:24px;box-sizing:border-box;text-align:center"><div style="font-size:15px;color:#c9a227;letter-spacing:1px">🎙️ GRAVAR A VOZ DO TERMINAL <span id="grvN"></span></div><div id="grvTx" style="font-size:clamp(28px,4.6vw,58px);line-height:1.25;max-width:1100px;margin:28px 0 18px;font-weight:bold"></div><div id="grvSt" style="font-size:22px;min-height:1.4em;margin-bottom:10px"></div><div id="grvNuvem" style="font-size:16px;color:#c9a227;min-height:1.3em;margin-bottom:12px"></div><div style="display:flex;align-items:center;gap:10px;margin-bottom:20px;font-size:15px;color:#a9bbad">🎤 <select id="grvMicSel" style="font-size:15px;padding:4px;max-width:420px"></select><div style="width:220px;height:14px;background:#24402f;border-radius:7px;overflow:hidden"><div id="grvNivel" style="height:100%;width:0;background:#4caf50;transition:width .08s"></div></div></div><div id="grvBt" style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center"></div><div style="margin-top:22px;font-size:14px;color:#a9bbad;max-width:900px">Depois do bipe, leia em voz alta só o texto em branco. A gravação para sozinha quando você fica em silêncio. As gravações ficam guardadas neste computador.</div></div>
 <div id="lembra" role="alert"></div>
 <div id="desc"><div class="dx" id="descX"><div class="dh" id="descH">--:--</div><div class="dt">TERMINAL ADMOPER ALMOXARIFADO · aproxime-se ou toque na tela</div></div></div>
 <div class="flut" id="flut"><button type="button" id="instalar">⬇ Instalar o terminal</button><button type="button" id="cheia" title="Tela cheia">⛶</button></div>
@@ -698,13 +698,25 @@
   }
   setInterval(vozBaixar, 600000);
   /* no modo de gravação, manda ao servidor o que foi gravado só neste aparelho */
+  function nuvem(t) { var e = oe('grvNuvem'); if (e) e.textContent = t; }
   function vozSubirLocais(senha) {
-    if (!senha || !IDB) return Promise.resolve(0);
+    if (!senha) { nuvem('⚠️ Sem a senha não dá para enviar ao servidor. Feche e abra o Gravar voz de novo pelo ⏻.'); return Promise.resolve(0); }
+    if (!IDB) { nuvem('⚠️ Este navegador não guarda gravações.'); return Promise.resolve(0); }
+    if (!C.src || !O.viuOla || O.on) { nuvem('⚠️ Sem conexão com o servidor agora: as gravações ficam neste aparelho e sobem quando abrir o Gravar voz com internet.'); return Promise.resolve(0); }
+    nuvem('☁️ Conferindo as gravações no servidor…');
     return vozMeta().then(function (m) {
-      var ks = grvItens().map(function (x) { return x.k; }), n = 0;
-      var um = function (i) { if (i >= ks.length) return n; var k = ks[i]; if (m[k] && m[k].srv) return um(i + 1);
-        return gGet('voz:' + k).then(function (b) { if (!b) return; return vozEnviar(k, b, senha).then(function (r) { if (r && r.ok) n++; }); }).then(function () { return um(i + 1); }); };
-      return um(0);
+      var ks = grvItens().map(function (x) { return x.k; }), pend = [], n = 0, erro = '';
+      var olha = function (i) { if (i >= ks.length) return Promise.resolve(); var k = ks[i]; if (m[k] && m[k].srv) return olha(i + 1);
+        return gGet('voz:' + k).then(function (b) { if (b) pend.push([k, b]); return olha(i + 1); }); };
+      return olha(0).then(function () {
+        var um = function (i) { if (i >= pend.length) return n;
+          nuvem('☁️ Enviando ao servidor as gravações feitas neste aparelho: ' + (i + 1) + ' de ' + pend.length + '…');
+          return vozEnviar(pend[i][0], pend[i][1], senha).then(function (r) { if (r && r.ok) n++; else erro = (r && r.msg) || 'erro'; return um(i + 1); }); };
+        return um(0);
+      }).then(function (n) {
+        return srv('almkVozLista', [], 30000).then(function (r) { var q = r && r.ok && r.lista ? Object.keys(r.lista).length : null;
+          nuvem((pend.length ? '☁️ ' + n + ' de ' + pend.length + ' gravações deste aparelho enviadas' + (erro ? ' (falhou: ' + erro + ')' : '') + '. ' : '') + (q == null ? '' : '☁️ No servidor: ' + q + ' de ' + ks.length + ' frases gravadas.')); return n; });
+      });
     });
   }
   function calar() { try { speechSynthesis.cancel(); } catch (e) {} try { if (AUD) { AUD.pause(); AUD = null; } } catch (e) {} clearTimeout(VOZ.tl); }
@@ -718,7 +730,7 @@
       else if (a === 'fim') grvFechar(); };
     grvMostra(GRV.lista.length > 6 ? '' : 'A lista de militares ainda não chegou do servidor. Grave as frases e abra de novo daqui a pouco para os nomes.');
     if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) grvMic().catch(function (e) { grvMicErro(e); });
-    vozSubirLocais(GRV.senha).then(function (n) { if (n && oe('grv').style.display !== 'none' && !GRV.rec) grvMostra('☁️ ' + n + ' gravaç' + (n > 1 ? 'ões feitas' : 'ão feita') + ' neste aparelho ' + (n > 1 ? 'foram enviadas' : 'foi enviada') + ' ao servidor.'); });
+    vozSubirLocais(GRV.senha);
   }
   function grvFechar() { try { if (GRV.rec) GRV.rec.stop(); } catch (e) {} clearInterval(GRV.tm); clearInterval(GRV.tmed);
     try { if (GRV.st) GRV.st.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} GRV.st = null;

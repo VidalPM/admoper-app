@@ -1,5 +1,5 @@
 /* TERMINAL ADMOPER ALMOXARIFADO 1CIA PMA (extensão do ADMOPER GESTÃO) — guarda só a casca (abertura, ícones e config). O terminal vem sempre do servidor. */
-const CACHE = 'almox-casca-v1.9f';
+const CACHE = 'almox-casca-v1.9g';
 const ARQS = ['./', './index.html', './manifest.webmanifest', '../config.js', '../icons/icon-192.png', '../icons/icon-512.png', '../icons/favicon-48.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => Promise.all(ARQS.map(a => c.add(a).catch(() => null)))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
