@@ -32,11 +32,39 @@
   #desc .dx{position:absolute;text-align:center;transition:left 4s linear,top 4s linear}
   #desc .dh{font-size:64px;font-weight:bold;color:#2a3a30}
   #desc .dt{font-size:15px;letter-spacing:.08em;margin-top:6px}
+  /* v1.5: terminal sem internet (roda nesta página; o que for feito fica guardado e é enviado quando a rede voltar) */
+  #off{position:fixed;inset:0;z-index:4;display:none;flex-direction:column;background:#14281d;color:#e9efe9;font-family:Arial,Helvetica,sans-serif}
+  #off .oT{display:flex;align-items:center;gap:14px;padding:10px 18px;background:#0f2017;border-bottom:1px solid rgba(255,255,255,.14)}
+  #off .oQ{flex:1;font-weight:bold;font-size:17px}#off .oQ small{display:block;font-weight:normal;color:#a9bbad;font-size:13px}
+  #off .oM{text-align:right;color:#c9a227;font-weight:bold;font-size:13px}#off .oM small{display:block;letter-spacing:.25em;font-size:10px}#off .oM span{display:block;color:#a9bbad;font-weight:normal}
+  #off .oA{background:#5a4a12;color:#ffe9a6;padding:9px 16px;text-align:center;font-size:14px}
+  #off .oC{flex:1;overflow:auto;padding:18px 22px}
+  #off .oR{text-align:center;font-size:12px;color:#a9bbad;padding:8px;border-top:1px solid rgba(255,255,255,.14);background:#0f2017;line-height:1.45}
+  #off button{font:bold 15px Arial,sans-serif;border:0;border-radius:10px;padding:11px 16px;cursor:pointer;background:#2f5d45;color:#fff}
+  #off button.ac{background:#c9a227;color:#14281d}#off button.dg{background:#c0392b}
+  #off .tit{text-align:center;margin-top:14px}#off .tit b{display:block;font-size:30px;letter-spacing:.04em}#off .tit small{display:block;letter-spacing:.35em;color:#c9a227;font-size:13px;margin-top:2px}
+  #off .per{text-align:center;font-size:21px;font-weight:bold;margin:14px 0 0}
+  #off .menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:22px;max-width:1000px;margin:26px auto}
+  #off .opc{background:#1e3a2a;border:2px solid rgba(255,255,255,.14);border-radius:20px;padding:30px 24px;text-align:center;color:#e9efe9;font-weight:normal}
+  #off .opc .ic{font-size:46px}#off .opc h2{margin:8px 0 6px;font-size:22px}#off .opc p{margin:0;color:#a9bbad;font-size:14px}
+  #off .bx{max-width:460px;margin:30px auto;background:#1e3a2a;border-radius:18px;padding:22px 24px}
+  #off input,#off select,#off textarea{width:100%;box-sizing:border-box;font-size:20px;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.3);background:#0f2017;color:#fff;margin-top:6px}
+  #off select,#off textarea{font-size:15px}
+  #off .msg{margin-top:12px;padding:10px 12px;border-radius:10px;background:rgba(192,57,43,.25)}#off .msg.ok{background:rgba(46,158,91,.25)}
+  #off .lst{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-top:10px}
+  #off .it{background:#1e3a2a;border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:10px 12px;text-align:left;font-weight:normal}
+  #off .it small{display:block;color:#a9bbad}
+  #off .cr{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.1)}#off .cr span{flex:1}
+  #off .cr button{padding:5px 11px}
+  #off .gr{display:grid;grid-template-columns:1fr 340px;gap:18px}@media(max-width:900px){#off .gr{grid-template-columns:1fr}}
+  #off .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}#off .bar h2{margin:0;font-size:21px}#off .bar .sw{margin-left:auto}
+  #off table{width:100%;border-collapse:collapse;margin-top:8px}#off td,#off th{border-bottom:1px solid rgba(255,255,255,.12);padding:6px;text-align:left;font-size:14px}
 </style>
 </head>
 <body>
 <div id="abre"><div class="tit">TERMINAL ADMOPER ALMOXARIFADO</div><div class="sub">1CIA PMA</div><div class="sp" id="sp"></div><div id="msg">Abrindo o terminal do almoxarifado…</div><button id="tentar" style="display:none">Tentar de novo</button></div>
 <iframe id="app" title="Terminal ADMOPER Almoxarifado 1CIA PMA" allow="camera; fullscreen; clipboard-read; clipboard-write"></iframe>
+<div id="off"><div class="oT"><div class="oQ" id="oQ"></div><div class="oM">TERMINAL ADMOPER ALMOXARIFADO<small>1CIA PMA</small><span id="oH"></span></div><button type="button" class="dg" id="oSair" style="visibility:hidden">⏏ Sair</button></div><div class="oA" id="oA"></div><div class="oC" id="oC"></div><div class="oR"><b>TERMINAL ADMOPER ALMOXARIFADO 1CIA PMA v1.5 (sem internet)</b><br>Extensão do ADMOPER GESTÃO<br>Sargento Vidal - Gestão TIC 1ª Cia PMA</div></div>
 <div id="desc"><div class="dx" id="descX"><div class="dh" id="descH">--:--</div><div class="dt">TERMINAL ADMOPER ALMOXARIFADO · aproxime-se ou toque na tela</div></div></div>
 <div class="flut" id="flut"><button type="button" id="instalar">⬇ Instalar o terminal</button><button type="button" id="cheia" title="Tela cheia">⛶</button></div>
 <div id="ajuda"><div class="bx"><h3>Instalar o terminal neste computador</h3>
@@ -237,12 +265,157 @@
   window.ALMK_DESCANSO = { descansar: descansar, acordar: acordar, estado: function () { return { tela: M.tela, on: M.on }; } };
   ['mousedown', 'touchstart', 'keydown', 'wheel'].forEach(function (ev) { ds.addEventListener(ev, function (e) { e.preventDefault(); acordar('toque'); }); document.addEventListener(ev, function () { M.ult = Date.now(); }, true); });
   setInterval(function () { if (!M.on && M.tela === 'inicio' && Date.now() - M.ult > DESC_MS) descansar(); }, 5000);
+
+  /* ===== v1.5: SEM INTERNET =====
+     Com internet, depois de cada entrada, o terminal manda para cá o mínimo para funcionar sem rede (autorizados com o CPF só como
+     código, itens, pelotões, termos e nomes do efetivo). Se o servidor não responder, esta página mostra o terminal sem internet.
+     Retiradas e entregas ficam numa fila neste computador e vão sozinhas para o servidor quando a rede voltar (sem duplicar). */
+  var O = { viuOla: false, ini: Date.now(), on: false, pac: null, fila: [], ses: null, dest: '', car: {}, tInat: null, tela: '', env: false };
+  var oe = function (id) { return document.getElementById(id); };
+  function esc(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  /* guarda: IndexedDB; se não houver, localStorage */
+  var IDB = null;
+  function abrirIdb() { return new Promise(function (res) { try { if (!window.indexedDB) return res(null); var r = indexedDB.open('almoxTerminal', 1);
+    r.onupgradeneeded = function () { r.result.createObjectStore('kv'); }; r.onsuccess = function () { res(r.result); }; r.onerror = function () { res(null); }; } catch (e) { res(null); } }); }
+  function gGet(k) { return (IDB ? new Promise(function (res) { try { var q = IDB.transaction('kv').objectStore('kv').get(k); q.onsuccess = function () { res(q.result == null ? null : q.result); }; q.onerror = function () { res(null); }; } catch (e) { res(null); } })
+    : Promise.resolve((function () { try { var v = localStorage.getItem('almox_' + k); return v ? JSON.parse(v) : null; } catch (e) { return null; } })())); }
+  function gPut(k, v) { return IDB ? new Promise(function (res) { try { var t = IDB.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = function () { res(true); }; t.onerror = function () { res(false); }; } catch (e) { res(false); } })
+    : Promise.resolve((function () { try { localStorage.setItem('almox_' + k, JSON.stringify(v)); return true; } catch (e) { return false; } })()); }
+  var PRONTO = abrirIdb().then(function (d) { IDB = d; return Promise.all([gGet('pacote'), gGet('fila')]); }).then(function (r) { O.pac = r[0]; O.fila = Array.isArray(r[1]) ? r[1] : []; aviso(); });
+  function salvarFila() { return gPut('fila', O.fila); }
+  function uuid() { try { if (crypto.randomUUID) return crypto.randomUUID(); } catch (e) {} return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
+  function sha(t) { return crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)).then(function (b) { return Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }); }
+  function dh(ms) { var d = new Date(ms), z = function (n) { return ('0' + n).slice(-2); }; return z(d.getDate()) + '/' + z(d.getMonth() + 1) + ' ' + z(d.getHours()) + ':' + z(d.getMinutes()); }
+  function enfileirar(op) { op.id = uuid(); op.em = Date.now(); if (O.ses) { op.milId = O.ses.m.id; op.h = O.ses.h; } O.fila.push(op); aviso(); return salvarFila(); }
+  function aviso() { var n = O.fila.length, a = oe('oA'); if (!a) return;
+    a.innerHTML = '📡 Sem internet. O que for feito aqui fica guardado neste computador e é enviado sozinho quando a rede voltar.' + (n ? ' <b>' + n + ' registro(s) esperando envio.</b>' : ''); }
+  function relOff() { var d = new Date(), z = function (n) { return ('0' + n).slice(-2); }; var h = oe('oH'); if (h) h.textContent = z(d.getHours()) + ':' + z(d.getMinutes()) + ' • ' + z(d.getDate()) + '/' + z(d.getMonth() + 1) + '/' + d.getFullYear(); }
+  setInterval(relOff, 15000); relOff();
+  /* envio da fila quando o terminal (servidor) responde */
+  function mandarFila() { if (!C.src || O.env || !O.fila.length) return; O.env = true; env({ almk: 'fila', ops: O.fila.slice(0, 100) }); setTimeout(function () { O.env = false; }, 60000); }
+  function filaOk(r) {
+    O.env = false; if (!r || !r.ok || !Array.isArray(r.res)) return;
+    var tirar = {}; r.res.forEach(function (x) { if (x && (x.ok || x.perm)) tirar[x.id] = 1; });
+    O.fila = O.fila.filter(function (op) { return !tirar[op.id]; }); salvarFila(); aviso();
+    if (O.fila.length) setTimeout(mandarFila, 1500);
+  }
+  /* telas */
+  function marcar(t) { O.tela = t; M.tela = t; M.ult = Date.now(); }
+  function mostrarOff() { if (O.on) return; O.on = true; O.viuOla = false; O.ini = Date.now(); O.tent = Date.now(); oe('off').style.display = 'flex'; PRONTO.then(function () { if (!O.ses) oInicio(); }); }
+  function esconderOff() { if (!O.on || O.ses) return; O.on = false; oe('off').style.display = 'none'; marcar('inicio'); }
+  function saud() { var h = new Date().getHours(); return h >= 5 && h < 12 ? 'Bom dia' : h >= 12 && h < 18 ? 'Boa tarde' : 'Boa noite'; }
+  function oInicio() {
+    O.ses = null; O.dest = ''; O.car = {}; clearTimeout(O.tInat); oe('oQ').innerHTML = ''; oe('oSair').style.visibility = 'hidden'; aviso(); marcar('inicio');
+    var p = O.pac, h = '<div class="tit"><b>TERMINAL ADMOPER ALMOXARIFADO</b><small>1CIA PMA</small></div><div class="per">' + saud() + ', militar! O que você vai querer do almoxarifado hoje?</div>';
+    if (!p) { h += '<div class="bx">Sem internet, e este computador ainda não guardou os dados do terminal. Eles são guardados na primeira vez que alguém autorizado entra com a internet funcionando.</div>'; oe('oC').innerHTML = h; return; }
+    h += '<div class="menu">' + (p.cfg.retirada !== false ? '<button type="button" class="opc" id="oRet"><div class="ic">📦</div><h2>Retirar material de consumo</h2><p>Sem termo. Fica guardado e vai para o estoque quando a rede voltar.' + ((p.cfg.catsTermo || []).length ? ' ' + esc(p.cfg.catsTermo.join(', ')) + ' só sai com termo de entrega.' : '') + '</p></button>' : '')
+      + (p.cfg.entrega !== false ? '<button type="button" class="opc" id="oEnt"><div class="ic">🚚</div><h2>Entregar material</h2><p>Termos do posto/pelotão: registrar quem recebeu. Imprimir ou assinar fica para quando a rede voltar.</p></button>' : '') + '</div>'
+      + '<p style="text-align:center;color:#a9bbad;font-size:13px">Dados guardados em ' + dh(p.em) + '.</p>';
+    oe('oC').innerHTML = h;
+    if (oe('oRet')) oe('oRet').onclick = function () { oLogin('RET'); };
+    if (oe('oEnt')) oe('oEnt').onclick = function () { oLogin('ENT'); };
+  }
+  function oLogin(dest) {
+    O.dest = dest; marcar('login');
+    oe('oC').innerHTML = '<div class="bx"><div style="text-align:center;font-weight:bold;font-size:18px">' + (dest === 'RET' ? '📦 Retirar material de consumo' : '🚚 Entregar material') + '</div>'
+      + '<label style="display:block;margin-top:14px">Confirme o seu CPF</label><input id="oCpf" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="000.000.000-00">'
+      + '<button type="button" class="ac" id="oOk" style="width:100%;margin-top:14px;font-size:18px">➔ CONFIRMAR CPF</button><div id="oMsg"></div>'
+      + '<button type="button" id="oVolta" style="display:block;margin:14px auto 0">↩ Voltar ao início</button>'
+      + '<p style="color:#a9bbad;font-size:13px;text-align:center">Sem internet a câmera não confere o rosto: a entrada é só pelo CPF, conferido aqui neste computador. Tudo fica registrado no seu nome.</p></div>';
+    var i = oe('oCpf'); i.focus(); i.onkeydown = function (e) { if (e.key === 'Enter') oEntrar(); };
+    oe('oOk').onclick = oEntrar; oe('oVolta').onclick = oInicio; inat(90000);
+  }
+  function oEntrar() {
+    var c = String(oe('oCpf').value || '').replace(/\D/g, ''), m = oe('oMsg');
+    if (c.length !== 11) { m.innerHTML = '<div class="msg">Digite os 11 números do CPF.</div>'; return; }
+    oe('oOk').disabled = true;
+    sha(O.pac.sal + c).then(function (h) {
+      oe('oCpf').value = '';
+      var a = (O.pac.aut || []).filter(function (x) { return x.h === h; })[0];
+      if (!a) { oe('oOk').disabled = false; m.innerHTML = '<div class="msg">🔒 Acesso restrito a pessoal autorizado. Entre em contato com o gestor TIC da 1Cia para mais informações ou cadastro.<br><small>Sem internet, vale a lista de autorizados guardada em ' + dh(O.pac.em) + '.</small></div>'; return; }
+      O.ses = { m: a, h: h }; enfileirar({ tipo: 'LOG', acao: 'Entrou no terminal', detalhe: 'CPF conferido no computador; para ' + (O.dest === 'RET' ? 'Retirada' : 'Entrega') });
+      oe('oQ').innerHTML = esc((a.curto ? a.curto + ' ' : '') + (a.guerra || a.nome)) + ' <small>' + esc(a.nome + (a.lotacao ? ' • ' + a.lotacao : '')) + '</small>';
+      oe('oSair').style.visibility = 'visible'; marcar('app');
+      m.innerHTML = '<div class="msg ok">✅ Bem-vindo(a), seu acesso foi liberado.</div>';
+      setTimeout(function () { if (O.ses) (O.dest === 'ENT' ? oEnt() : oRet()); }, 1200);
+    });
+  }
+  function inat(ms) { clearTimeout(O.tInat); O.tInat = setTimeout(function () { if (O.on) oInicio(); }, ms || 180000); }
+  oe('off').addEventListener('mousedown', function () { if (O.on && O.tela !== 'inicio') inat(O.tela === 'login' ? 90000 : 180000); }, true);
+  oe('off').addEventListener('keydown', function () { if (O.on && O.tela !== 'inicio') inat(O.tela === 'login' ? 90000 : 180000); }, true);
+  oe('oSair').onclick = function () { oInicio(); };
+  function catVis(cat) { var p = O.pac, n = function (x) { return String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim(); };
+    if ((p.cfg.catsTermo || []).some(function (x) { return n(x) === n(cat); })) return false;
+    if (O.ses.m.papel === 'GESTOR' || !(p.cfg.catsRetirada || []).length) return true;
+    return p.cfg.catsRetirada.some(function (x) { return n(x) === n(cat); }); }
+  function podeRet() { return O.ses && (O.ses.m.papel === 'GESTOR' || O.pac.cfg.retirada !== false); }
+  function podeEnt() { return O.ses && (O.ses.m.papel === 'GESTOR' || O.pac.cfg.entrega !== false); }
+  function oRet() {
+    if (!podeRet()) { oe('oC').innerHTML = '<div class="bx">A retirada de consumo não está liberada para o seu acesso.</div>'; return; }
+    inat(); O.car = O.car || {};
+    oe('oC').innerHTML = '<div class="bar"><h2>📦 Retirada de material de consumo</h2>' + (podeEnt() ? '<button type="button" class="sw" id="oSwE">🚚 Ir para Entregar material</button>' : '') + '</div>'
+      + '<div class="gr"><div><input id="oBusca" type="search" placeholder="🔎 Pesquise o material ou passe o código de barras" autocomplete="off"><div class="lst" id="oItens"></div></div>'
+      + '<div class="bx" style="margin:0;max-width:none"><b>🧺 Materiais a retirar</b><div id="oCar"></div><label style="display:block;margin-top:10px">Observação (opcional)</label><textarea id="oObs" rows="2" maxlength="300"></textarea>'
+      + '<button type="button" class="ac" id="oConf" style="width:100%;margin-top:10px">✔ Confirmar retirada</button></div></div>';
+    if (oe('oSwE')) oe('oSwE').onclick = oEnt;
+    var lista = function () { var q = String(oe('oBusca').value || '').toLowerCase().trim();
+      var its = (O.pac.itens || []).filter(function (i) { return catVis(i.categoria) && (!q || (i.nome + ' ' + i.variacao + ' ' + i.codigo + ' ' + i.categoria).toLowerCase().indexOf(q) >= 0 || (i.codigo && i.codigo === q)); }).slice(0, 120);
+      oe('oItens').innerHTML = its.map(function (i) { return '<button type="button" class="it" data-i="' + esc(i.id) + '">' + esc(i.nome) + (i.variacao ? ' — ' + esc(i.variacao) : '') + '<small>' + esc(i.categoria || '') + ' · ' + esc(i.unidade) + '</small></button>'; }).join('') || '<p style="color:#a9bbad">Nenhum material encontrado.</p>';
+      [].forEach.call(oe('oItens').querySelectorAll('[data-i]'), function (b) { b.onclick = function () { var id = b.getAttribute('data-i'); O.car[id] = (O.car[id] || 0) + 1; carrinho(); }; }); };
+    var carrinho = function () { var ids = Object.keys(O.car).filter(function (k) { return O.car[k] > 0; });
+      oe('oCar').innerHTML = ids.map(function (id) { var i = (O.pac.itens || []).filter(function (x) { return x.id === id; })[0] || { nome: '?', unidade: '' };
+        return '<div class="cr"><span>' + esc(i.nome) + (i.variacao ? ' — ' + esc(i.variacao) : '') + '</span><button type="button" data-m="' + esc(id) + '">−</button><b>' + O.car[id] + '</b><button type="button" data-p="' + esc(id) + '">+</button></div>'; }).join('') || '<p style="color:#a9bbad">Toque nos materiais para adicionar.</p>';
+      [].forEach.call(oe('oCar').querySelectorAll('[data-m]'), function (b) { b.onclick = function () { var id = b.getAttribute('data-m'); O.car[id] = Math.max(0, (O.car[id] || 0) - 1); carrinho(); }; });
+      [].forEach.call(oe('oCar').querySelectorAll('[data-p]'), function (b) { b.onclick = function () { var id = b.getAttribute('data-p'); O.car[id] = (O.car[id] || 0) + 1; carrinho(); }; }); };
+    oe('oBusca').oninput = lista; lista(); carrinho();
+    oe('oConf').onclick = function () {
+      var linhas = Object.keys(O.car).filter(function (k) { return O.car[k] > 0; }).map(function (k) { return { itemId: k, qtd: O.car[k] }; });
+      if (!linhas.length) { alert('Escolha pelo menos um material.'); return; }
+      enfileirar({ tipo: 'RETIRADA', linhas: linhas, obs: String(oe('oObs').value || '').slice(0, 300) }).then(function () {
+        O.car = {}; oe('oC').innerHTML = '<div class="bx"><h2 style="margin-top:0">✅ Retirada guardada</h2><p>Ela fica guardada neste computador e é enviada sozinha para o estoque e para o gestor quando a rede voltar.</p><button type="button" class="ac" id="oFim">⏏ Sair</button></div>';
+        oe('oFim').onclick = oInicio; inat(20000);
+      });
+    };
+  }
+  function oEnt() {
+    if (!podeEnt()) { oe('oC').innerHTML = '<div class="bx">A entrega de material não está liberada para o seu acesso.</div>'; return; }
+    inat(); var p = O.pac;
+    oe('oC').innerHTML = '<div class="bar"><h2>🚚 Entrega</h2>' + (podeRet() ? '<button type="button" class="sw" id="oSwR">📦 Ir para Retirar material</button>' : '') + '</div>'
+      + '<label>Posto/pelotão</label><select id="oPel"><option value="">Todos</option>' + (p.pelotoes || []).map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.nome) + '</option>'; }).join('') + '</select><div class="lst" id="oTer"></div><div id="oVer"></div>';
+    if (oe('oSwR')) oe('oSwR').onclick = oRet;
+    var termos = function () { var pel = oe('oPel').value, ts = (p.termos || []).filter(function (t) { return !pel || t.pelotaoId === pel; });
+      oe('oTer').innerHTML = ts.map(function (t) { return '<button type="button" class="it" data-t="' + esc(t.id) + '">Termo nº ' + esc(t.numero) + '<small>' + esc(t.destino || t.posto || '') + (t.militar ? ' · ' + esc(t.militar) : '') + '</small></button>'; }).join('') || '<p style="color:#a9bbad">Nenhum termo para entregar.</p>';
+      [].forEach.call(oe('oTer').querySelectorAll('[data-t]'), function (b) { b.onclick = function () { ver(b.getAttribute('data-t')); }; }); };
+    var ver = function (id) { var t = (p.termos || []).filter(function (x) { return x.id === id; })[0]; if (!t) return;
+      var mils = (p.militares || []).slice().sort(function (a, b) { return (b.pelId === t.pelotaoId) - (a.pelId === t.pelotaoId) || a.nome.localeCompare(b.nome, 'pt-BR'); });
+      oe('oVer').innerHTML = '<div class="bx" style="max-width:none"><b>Termo nº ' + esc(t.numero) + ' — ' + esc(t.destino || '') + '</b><table><tr><th>Material</th><th>Qtd</th></tr>'
+        + (t.linhas || []).map(function (l) { return '<tr><td>' + esc(l.nome) + (l.variacao ? ' — ' + esc(l.variacao) : '') + '</td><td>' + esc(l.qtd) + ' ' + esc(l.unidade) + '</td></tr>'; }).join('') + '</table>'
+        + '<label style="display:block;margin-top:12px">Quem está recebendo</label><select id="oRec"><option value="">Escolha o militar</option>' + mils.map(function (m) { return '<option value="' + esc(m.id) + '">' + esc((m.curto ? m.curto + ' ' : '') + m.nome) + '</option>'; }).join('') + '</select>'
+        + '<button type="button" class="ac" id="oReg" style="margin-top:12px">✔ Registrar a entrega</button><p style="color:#a9bbad;font-size:13px">Sem internet não dá para imprimir nem enviar para assinatura: a entrega fica registrada e o termo fica para imprimir ou assinar quando a rede voltar.</p></div>';
+      oe('oReg').onclick = function () { var r = oe('oRec').value; if (!r) { alert('Escolha o militar que está recebendo.'); return; }
+        enfileirar({ tipo: 'ENTREGA', termoId: t.id, recebedorId: r }).then(function () {
+          p.termos = p.termos.filter(function (x) { return x.id !== t.id; }); gPut('pacote', p);
+          oe('oC').innerHTML = '<div class="bx"><h2 style="margin-top:0">✅ Entrega registrada</h2><p>Ela é enviada sozinha quando a rede voltar. O termo fica para imprimir ou enviar para assinatura depois.</p><button type="button" class="ac" id="oFim">⏏ Sair</button></div>';
+          oe('oFim').onclick = oInicio; inat(20000);
+        }); }; };
+    oe('oPel').onchange = function () { oe('oVer').innerHTML = ''; termos(); }; termos();
+  }
+  window.ALMK_OFF = { mostrar: mostrarOff, esconder: esconderOff, estado: function () { return { on: O.on, fila: O.fila.slice(), pac: !!O.pac, tela: O.tela, ses: !!O.ses }; } };
+  /* quando mostrar o modo sem internet */
+  window.addEventListener('offline', function () { if (M.tela !== 'app' && M.tela !== 'login') mostrarOff(); });
+  setInterval(function () {
+    if (!O.on && M.tela !== 'app' && M.tela !== 'login' && (navigator.onLine === false || (!O.viuOla && Date.now() - O.ini > 25000))) mostrarOff();
+    if (O.on && !O.ses && O.viuOla) { esconderOff(); mandarFila(); }
+    if (O.on && !O.ses && navigator.onLine !== false && Date.now() - (O.tent || 0) > 30000 && fr.getAttribute('src')) { O.tent = Date.now(); O.viuOla = false; O.ini = Date.now(); try { fr.src = fr.getAttribute('src'); } catch (e) {} }
+  }, 3000);
   window.addEventListener('message', function (e) {
     var d = e.data; if (!ORIG.test(e.origin) || !d || typeof d !== 'object' || !dentro(e.source)) return;
-    if (d.almk === 'ola') { C.src = e.source; C.org = e.origin; env({ almk: 'casca', v: '1.4' }); return; }
+    if (d.almk === 'ola') { C.src = e.source; C.org = e.origin; env({ almk: 'casca', v: '1.5' }); O.viuOla = true; esconderOff(); setTimeout(mandarFila, 800); return; }
     if (e.source !== C.src) return;
-    if (d.almk === 'estado') { M.tela = String(d.tela || ''); M.ult = Date.now(); if (M.tela !== 'inicio' && M.on) acordar('tela'); return; }
+    if (d.almk === 'estado') { if (O.on) return; M.tela = String(d.tela || ''); M.ult = Date.now(); if (M.tela !== 'inicio' && M.on) acordar('tela'); return; }
     if (d.almk === 'atividade') { M.ult = Date.now(); return; }
+    if (d.almk === 'pacote' && d.p && d.p.ok && d.p.sal) { O.pac = d.p; gPut('pacote', d.p); return; }
+    if (d.almk === 'filaOk') { filaOk(d.r); return; }
     if (d.almk === 'camLigar') { if (M.on) acordar('tela'); movDesligar(); ligar(); }
     else if (d.almk === 'camDesligar') desligar();
     else if (d.almk === 'comparar') comparar(d.foto, d.limite).then(function (r) { C.desc = null; env({ almk: 'face', id: d.id, r: r }); });
