@@ -27,11 +27,17 @@
   #ajuda{position:fixed;inset:0;z-index:6;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;padding:18px}
   #ajuda .bx{background:#fff;color:#1d2a22;max-width:520px;border-radius:12px;padding:18px 20px;font-size:15px;line-height:1.45}
   #ajuda h3{margin:0 0 8px;color:#0b5d2a}
+  /* v1.4: modo descanso (tela escura; acende com movimento na câmera ou toque) */
+  #desc{position:fixed;inset:0;z-index:8;background:#000;display:none;cursor:none;color:#3c4a40;font-family:Arial,sans-serif;transition:opacity .6s}
+  #desc .dx{position:absolute;text-align:center;transition:left 4s linear,top 4s linear}
+  #desc .dh{font-size:64px;font-weight:bold;color:#2a3a30}
+  #desc .dt{font-size:15px;letter-spacing:.08em;margin-top:6px}
 </style>
 </head>
 <body>
 <div id="abre"><div class="tit">TERMINAL ADMOPER ALMOXARIFADO</div><div class="sub">1CIA PMA</div><div class="sp" id="sp"></div><div id="msg">Abrindo o terminal do almoxarifado…</div><button id="tentar" style="display:none">Tentar de novo</button></div>
 <iframe id="app" title="Terminal ADMOPER Almoxarifado 1CIA PMA" allow="camera; fullscreen; clipboard-read; clipboard-write"></iframe>
+<div id="desc"><div class="dx" id="descX"><div class="dh" id="descH">--:--</div><div class="dt">TERMINAL ADMOPER ALMOXARIFADO · aproxime-se ou toque na tela</div></div></div>
 <div class="flut" id="flut"><button type="button" id="instalar">⬇ Instalar o terminal</button><button type="button" id="cheia" title="Tela cheia">⛶</button></div>
 <div id="ajuda"><div class="bx"><h3>Instalar o terminal neste computador</h3>
  <p><b>Chrome:</b> menu ⋮ › Transmitir, salvar e compartilhar › <b>Instalar página como app</b>.<br>
@@ -168,15 +174,80 @@
       return descFoto(foto).then(function (f) { if (!f) return { st: 'FOTO_SEM_ROSTO' }; var d = faceapi.euclideanDistance(cap, f); return { st: d <= lim ? 'OK' : 'NAO_CONFERE', d: Math.round(d * 1000) / 1000 }; });
     }).catch(function () { return { st: 'ERRO' }; });
   }
+
+  /* ===== v1.4: modo descanso =====
+     Mantém a tela ligada (Wake Lock). Na tela inicial, sem uso por 1 minuto, escurece a tela e vigia a câmera:
+     ao ver movimento (alguém entrando) ou um toque, acende e o terminal mostra "O que você vai querer hoje?".
+     A detecção só compara quadros pequenos aqui no computador; nada é gravado. */
+  var DESC_MS = 60000, ds = document.getElementById('desc'), dsx = document.getElementById('descX'), dsh = document.getElementById('descH');
+  var M = { tela: '', ult: Date.now(), on: false, stream: null, t: null, tm: null, prev: null, hits: 0, lock: null };
+  var mc = document.createElement('canvas'); mc.width = 64; mc.height = 48; var mx = mc.getContext && mc.getContext('2d');
+  function travaTela() {
+    try { if (!('wakeLock' in navigator) || document.visibilityState !== 'visible' || M.lock) return;
+      navigator.wakeLock.request('screen').then(function (l) { M.lock = l; l.addEventListener('release', function () { M.lock = null; }); }).catch(function () {});
+    } catch (e) {}
+  }
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') travaTela(); });
+  setInterval(travaTela, 60000); travaTela();
+  function relogioD() { var d = new Date(), z = function (n) { return ('0' + n).slice(-2); }; dsh.textContent = z(d.getHours()) + ':' + z(d.getMinutes());
+    dsx.style.left = Math.round(8 + Math.random() * 60) + '%'; dsx.style.top = Math.round(10 + Math.random() * 65) + '%'; }
+  function movLigar() {
+    if (M.stream || !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) || C.on || C.querer) return;
+    navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 320 }, height: { ideal: 240 } }, audio: false }).then(function (s) {
+      if (!M.on || C.on || C.querer) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
+      M.stream = s; v.srcObject = s; try { var p = v.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+      M.prev = null; M.hits = 0; clearInterval(M.tm); M.tm = setInterval(movOlhar, 400);
+    }).catch(function () {});
+  }
+  function movDesligar() { clearInterval(M.tm); M.tm = null; M.prev = null; if (M.stream) { try { M.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} M.stream = null; if (!C.on) { try { v.srcObject = null; } catch (e) {} } } }
+  function movOlhar() {
+    if (!M.on || !mx || !v.videoWidth) return;
+    try {
+      mx.drawImage(v, 0, 0, 64, 48); var px = mx.getImageData(0, 0, 64, 48).data, g = new Uint8Array(64 * 48), n = 0;
+      for (var i = 0, j = 0; i < px.length; i += 4, j++) g[j] = (px[i] * 3 + px[i + 1] * 6 + px[i + 2]) / 10;
+      if (M.prev) { for (var k = 0; k < g.length; k++) if (Math.abs(g[k] - M.prev[k]) > 28) n++; }
+      M.prev = g;
+      if (n > g.length * 0.04) { if (++M.hits >= 2) acordar('movimento'); } else M.hits = 0;
+    } catch (e) {}
+  }
+  /* v1.4: saudação falada ao acender (voz do próprio Windows/navegador em português). No máximo uma a cada 2 minutos. */
+  var VOZ = { ult: 0, MIN: 120000 };
+  function saudacao() { var h = new Date().getHours(); return h >= 5 && h < 12 ? 'Bom dia' : h >= 12 && h < 18 ? 'Boa tarde' : 'Boa noite'; }
+  function falar() {
+    try {
+      if (!('speechSynthesis' in window) || Date.now() - VOZ.ult < VOZ.MIN) return; VOZ.ult = Date.now();
+      var u = new SpeechSynthesisUtterance(saudacao() + ', militar. O que você vai querer do almoxarifado hoje?');
+      u.lang = 'pt-BR'; u.rate = 1; var vs = speechSynthesis.getVoices() || [];
+      var vz = vs.filter(function (x) { return /^pt[-_]BR/i.test(x.lang) && x.localService; })[0] || vs.filter(function (x) { return /^pt[-_]BR/i.test(x.lang); })[0] || vs.filter(function (x) { return /^pt/i.test(x.lang); })[0];
+      if (vz) u.voice = vz; speechSynthesis.cancel(); speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  try { if ('speechSynthesis' in window) speechSynthesis.getVoices(); } catch (e) {}
+  function descansar() {
+    if (M.on || M.tela !== 'inicio') return;
+    M.on = true; relogioD(); clearInterval(M.t); M.t = setInterval(relogioD, 20000);
+    ds.style.display = 'block'; ds.style.opacity = 1; movLigar();
+  }
+  function acordar(porque) {
+    M.ult = Date.now(); if (!M.on) return;
+    M.on = false; clearInterval(M.t); movDesligar(); ds.style.display = 'none'; travaTela();
+    env({ almk: 'acordou', por: porque || 'toque', saud: saudacao() });
+    if (porque === 'movimento') falar();
+  }
+  window.ALMK_DESCANSO = { descansar: descansar, acordar: acordar, estado: function () { return { tela: M.tela, on: M.on }; } };
+  ['mousedown', 'touchstart', 'keydown', 'wheel'].forEach(function (ev) { ds.addEventListener(ev, function (e) { e.preventDefault(); acordar('toque'); }); document.addEventListener(ev, function () { M.ult = Date.now(); }, true); });
+  setInterval(function () { if (!M.on && M.tela === 'inicio' && Date.now() - M.ult > DESC_MS) descansar(); }, 5000);
   window.addEventListener('message', function (e) {
     var d = e.data; if (!ORIG.test(e.origin) || !d || typeof d !== 'object' || !dentro(e.source)) return;
     if (d.almk === 'ola') { C.src = e.source; C.org = e.origin; env({ almk: 'casca', v: '1.4' }); return; }
     if (e.source !== C.src) return;
-    if (d.almk === 'camLigar') ligar();
+    if (d.almk === 'estado') { M.tela = String(d.tela || ''); M.ult = Date.now(); if (M.tela !== 'inicio' && M.on) acordar('tela'); return; }
+    if (d.almk === 'atividade') { M.ult = Date.now(); return; }
+    if (d.almk === 'camLigar') { if (M.on) acordar('tela'); movDesligar(); ligar(); }
     else if (d.almk === 'camDesligar') desligar();
     else if (d.almk === 'comparar') comparar(d.foto, d.limite).then(function (r) { C.desc = null; env({ almk: 'face', id: d.id, r: r }); });
   });
-  window.addEventListener('pagehide', desligar);
+  window.addEventListener('pagehide', function () { desligar(); movDesligar(); });
 })();
 </script>
 </body>
