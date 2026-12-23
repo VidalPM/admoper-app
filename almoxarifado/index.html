@@ -704,7 +704,9 @@
     if (!IDB) { nuvem('⚠️ Este navegador não guarda gravações.'); return Promise.resolve(0); }
     if (!C.src || !O.viuOla || O.on) { nuvem('⚠️ Sem conexão com o servidor agora: as gravações ficam neste aparelho e sobem quando abrir o Gravar voz com internet.'); return Promise.resolve(0); }
     nuvem('☁️ Conferindo as gravações no servidor…');
-    return vozMeta().then(function (m) {
+    /* espera a lista de militares chegar do servidor (senão só as frases fixas entram no envio) */
+    var esperaLista = new Promise(function (res) { var t = 0; (function v() { if ((C.galLista && C.galLista.length) || t++ > 40) return res(); setTimeout(v, 250); })(); });
+    return esperaLista.then(vozMeta).then(function (m) {
       var ks = grvItens().map(function (x) { return x.k; }), pend = [], n = 0, erro = '';
       var olha = function (i) { if (i >= ks.length) return Promise.resolve(); var k = ks[i]; if (m[k] && m[k].srv) return olha(i + 1);
         return gGet('voz:' + k).then(function (b) { if (b) pend.push([k, b]); return olha(i + 1); }); };
