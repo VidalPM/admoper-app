@@ -52,8 +52,14 @@
   var fr = document.getElementById('app'), abre = document.getElementById('abre'), msg = document.getElementById('msg');
   var tentar = document.getElementById('tentar'), sp = document.getElementById('sp'), barra = document.getElementById('barra');
   var URL_APP = String(window.ADMOPER_URL || '');
+  /* v5: a mesma casca serve o app completo (raiz) e o app só do diário de bordo (pasta diario/) */
+  var MODO = window.ADMOPER_MODO === 'diario' ? 'diario' : 'completo';
+  var RAIZ = new URL(MODO === 'diario' ? '../' : './', location.href).href;
+  var PEDIU_INSTALAR = /(^|[?&])instalar=1(&|$)/.test(location.search);
   function fonte() {
-    var q = location.search.replace(/^\?/, '');
+    var q = location.search.replace(/^\?/, '').split('&').filter(function (x) { return x && !/^instalar=/.test(x) && !(MODO === 'diario' && /^diario=/.test(x)); });
+    if (MODO === 'diario') q.unshift('diario=1');
+    q = q.join('&');
     return URL_APP + (q ? (URL_APP.indexOf('?') >= 0 ? '&' : '?') + q : '');
   }
   function falha(t) { sp.style.display = 'none'; msg.textContent = t; tentar.style.display = ''; abre.style.display = 'flex'; abre.style.opacity = 1; }
@@ -136,17 +142,34 @@
   var pedido = null;
   function lsG(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsS(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
-  function mostrarAjuda(html, comBotao) { if (INSTALADO || lsG('admoper_ajudaNao')) return; ajudaTxt.innerHTML = html; ajudaOk.style.display = comBotao ? '' : 'none'; ajuda.style.display = 'block'; }
-  document.getElementById('ajudaNao').onclick = function () { ajuda.style.display = 'none'; lsS('admoper_ajudaNao', String(Date.now())); };
-  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); pedido = e; mostrarAjuda('Instale o <b>ADMOPER</b> no seu celular para abrir como um aplicativo.', true); });
-  ajudaOk.onclick = function () { if (!pedido) return; pedido.prompt(); pedido.userChoice.then(function () { pedido = null; ajuda.style.display = 'none'; }); };
-  window.addEventListener('appinstalled', function () { ajuda.style.display = 'none'; });
+  var NOME = MODO === 'diario' ? 'o <b>Diário de Bordo</b>' : 'o <b>ADMOPER</b>';
+  function mostrarAjuda(html, comBotao, forcar) { if (INSTALADO || (!forcar && lsG('admoper_ajudaNao' + (MODO === 'diario' ? '_d' : '')))) return; ajudaTxt.innerHTML = html; ajudaOk.style.display = comBotao ? '' : 'none'; ajuda.style.display = 'block'; }
+  document.getElementById('ajudaNao').onclick = function () { ajuda.style.display = 'none'; lsS('admoper_ajudaNao' + (MODO === 'diario' ? '_d' : ''), String(Date.now())); };
+  var appSrc = null, appOrg = '';
+  function estadoApp() { if (appSrc) try { appSrc.postMessage({ admoperCasca: 1, versaoCasca: 5, modo: MODO, instalado: INSTALADO, podeInstalar: !!pedido, ios: IOS, inapp: INAPP }, appOrg); } catch (x) {} }
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); pedido = e; mostrarAjuda('Instale ' + NOME + ' no seu celular para abrir como um aplicativo.', true, PEDIU_INSTALAR); estadoApp(); });
+  function instalarAgora() { if (!pedido) return false; try { pedido.prompt(); } catch (x) { return false; } pedido.userChoice.then(function () { pedido = null; ajuda.style.display = 'none'; estadoApp(); }); return true; }
+  ajudaOk.onclick = instalarAgora;
+  window.addEventListener('appinstalled', function () { ajuda.style.display = 'none'; pedido = null; estadoApp(); });
+  function passos(forcar) {
+    var ap = MODO === 'diario' ? '<b>Diário de Bordo</b>' : '<b>ADMOPER</b>';
+    if (IOS && INAPP) mostrarAjuda('<b>Para instalar ' + ap + ' no iPhone:</b> este link abriu dentro do WhatsApp. Toque em <b>⋯</b> ou no ícone da <b>bússola</b> e escolha <b>Abrir no Safari</b>. No Safari, toque em <b>Compartilhar ⬆️</b> e em <b>Adicionar à Tela de Início</b>.', false, forcar);
+    else if (IOS) mostrarAjuda('<b>Para instalar ' + ap + ' no iPhone:</b> toque em <b>Compartilhar ⬆️</b> (na barra do Safari) e depois em <b>Adicionar à Tela de Início</b>.', false, forcar);
+    else if (ANDROID && INAPP) mostrarAjuda('<b>Para instalar ' + ap + ':</b> este link abriu dentro do WhatsApp. Toque em <b>⋮</b> e escolha <b>Abrir no Chrome</b>. No Chrome, toque em <b>⋮</b> e em <b>Instalar app</b>.', false, forcar);
+    else if (ANDROID) mostrarAjuda('<b>Para instalar ' + ap + ':</b> no Chrome, toque em <b>⋮</b> e em <b>Instalar app</b>. Em celulares mais antigos aparece <b>Adicionar à tela inicial</b>: pode usar, o ícone abre do mesmo jeito.', false, forcar);
+    else mostrarAjuda('<b>Para instalar ' + ap + ':</b> no Chrome ou no Edge, clique no ícone de instalar na barra de endereço (ou no menu <b>⋮</b> → <b>Instalar</b>).', false, forcar);
+  }
+  /* pedido do app: instalar este app (diário ou completo) ou abrir a página do outro para instalar */
+  function pedirInstalar(alvo) {
+    if (alvo && alvo !== MODO) { var u = (alvo === 'diario' ? RAIZ + 'diario/' : RAIZ) + '?instalar=1'; var w = null; try { w = window.open(u, '_blank'); } catch (x) {} if (!w) location.href = u; return; }
+    if (INSTALADO) return;
+    if (pedido) { if (!instalarAgora()) mostrarAjuda('Toque no botão para instalar ' + NOME + '.', true, true); return; }
+    passos(true);
+  }
+  if (PEDIU_INSTALAR) setTimeout(function () { if (!pedido) passos(true); }, 2500);
   setTimeout(function () {
-    if (INSTALADO || pedido) return;
-    if (IOS && INAPP) mostrarAjuda('<b>Para instalar no iPhone:</b> este link abriu dentro do WhatsApp. Toque em <b>⋯</b> ou no ícone da <b>bússola</b> e escolha <b>Abrir no Safari</b>. No Safari, toque em <b>Compartilhar ⬆️</b> e em <b>Adicionar à Tela de Início</b>.');
-    else if (IOS) mostrarAjuda('<b>Para instalar no iPhone:</b> toque em <b>Compartilhar ⬆️</b> (na barra do Safari) e depois em <b>Adicionar à Tela de Início</b>.');
-    else if (ANDROID && INAPP) mostrarAjuda('<b>Para instalar:</b> este link abriu dentro do WhatsApp. Toque em <b>⋮</b> e escolha <b>Abrir no Chrome</b>. No Chrome, toque em <b>⋮</b> e em <b>Instalar app</b>.');
-    else if (ANDROID) mostrarAjuda('<b>Para instalar:</b> no Chrome, toque em <b>⋮</b> e em <b>Instalar app</b>. Em celulares mais antigos aparece <b>Adicionar à tela inicial</b>: pode usar, o ícone abre o ADMOPER do mesmo jeito.');
+    if (INSTALADO || pedido || PEDIU_INSTALAR) return;
+    if (IOS || ANDROID) passos(false);
   }, 4000);
   /* Plano B: se o app não responder dentro da casca (ex.: iPhone bloqueia o login do Google dentro de quadros), abre direto */
   var falhou = document.getElementById('falhou'), respondeu = false, vigia = null;
@@ -161,8 +184,9 @@
   window.addEventListener('message', function (e) {
     if (!/(^https:\/\/script\.google\.com$)|(\.googleusercontent\.com$)/.test(e.origin)) return;
     var d = e.data || {}; if (!d || d.admoper === undefined) return;
-    if (d.admoper === 'ola' && e.source) { e.source.postMessage({ admoperCasca: 1, versaoCasca: 2, instalado: matchMedia('(display-mode: standalone)').matches || navigator.standalone === true }, e.origin); bioEstado(e.source, e.origin); }
+    if (d.admoper === 'ola' && e.source) { appSrc = e.source; appOrg = e.origin; estadoApp(); bioEstado(e.source, e.origin); }
     if (!e.source) return;
+    if (d.admoper === 'instalar') pedirInstalar(d.alvo === 'diario' || d.alvo === 'completo' ? d.alvo : MODO);
     if (d.admoper === 'bioCadastrar') bioCadastrar(d, e.source, e.origin);
     if (d.admoper === 'bioEntrar') bioEntrar(d, e.source, e.origin);
     if (d.admoper === 'bioGuardar' && d.id) { var l = bioContas().filter(function (c) { return c.id !== d.id && c.email !== d.email; }); l.push({ id: String(d.id), email: String(d.email || ''), nome: String(d.nome || '') }); bioGuardar(l); bioEstado(e.source, e.origin); }
@@ -172,7 +196,7 @@
   });
   document.getElementById('atual').onclick = function () { barra.style.display = 'none'; carregar(); };
   document.getElementById('depois').onclick = function () { barra.style.display = 'none'; };
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register(RAIZ + 'sw.js', { scope: RAIZ }).catch(function () {});
   carregar();
 })();
 </script>
