@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TERMINAL ADMOPER ALMOXARIFADO — 1CIA PMA</title>
+<meta name="theme-color" content="#14281d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../icons/favicon-48.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<style>
+  html,body{margin:0;height:100%;background:#14281d;overflow:hidden;font-family:Arial,Helvetica,sans-serif}
+  #app{position:fixed;inset:0;width:100%;height:100%;border:0;background:#14281d}
+  #abre{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:#e8e2cf;background:#14281d;z-index:2;transition:opacity .4s}
+  #abre .tit{font-size:22px;font-weight:bold;color:#fff;letter-spacing:.03em;text-align:center}
+  #abre .sub{font-size:12px;letter-spacing:.25em;color:#c9a227;margin-top:-10px}
+  #abre .sp{width:38px;height:38px;border:4px solid #c9a22755;border-top-color:#c9a227;border-radius:50%;animation:g 1s linear infinite}
+  @keyframes g{to{transform:rotate(360deg)}}
+  #abre button{background:#c9a227;color:#14281d;border:0;border-radius:8px;padding:12px 20px;font-weight:bold;font-size:16px;cursor:pointer}
+  /* v1.2: instalar como app e tela cheia */
+  .flut{position:fixed;right:14px;bottom:14px;z-index:5;display:none;gap:8px;align-items:center}
+  .flut button{border:0;border-radius:22px;padding:10px 16px;font:bold 14px Arial,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+  #instalar{background:#c9a227;color:#14281d}
+  #cheia{background:rgba(255,255,255,.18);color:#fff;padding:8px 12px}
+  #ajuda{position:fixed;inset:0;z-index:6;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;padding:18px}
+  #ajuda .bx{background:#fff;color:#1d2a22;max-width:520px;border-radius:12px;padding:18px 20px;font-size:15px;line-height:1.45}
+  #ajuda h3{margin:0 0 8px;color:#0b5d2a}
+</style>
+</head>
+<body>
+<div id="abre"><div class="tit">TERMINAL ADMOPER ALMOXARIFADO</div><div class="sub">1CIA PMA</div><div class="sp" id="sp"></div><div id="msg">Abrindo o terminal do almoxarifado…</div><button id="tentar" style="display:none">Tentar de novo</button></div>
+<iframe id="app" title="Terminal ADMOPER Almoxarifado 1CIA PMA" allow="camera; fullscreen; clipboard-read; clipboard-write"></iframe>
+<div class="flut" id="flut"><button type="button" id="instalar">⬇ Instalar o terminal</button><button type="button" id="cheia" title="Tela cheia">⛶</button></div>
+<div id="ajuda"><div class="bx"><h3>Instalar o terminal neste computador</h3>
+ <p><b>Chrome:</b> menu ⋮ › Transmitir, salvar e compartilhar › <b>Instalar página como app</b>.<br>
+ <b>Edge:</b> menu … › Aplicativos › <b>Instalar este site como aplicativo</b>.</p>
+ <p>Depois de instalado, o terminal ganha ícone na área de trabalho e no menu Iniciar, e abre sem a barra do navegador.</p>
+ <button type="button" id="ajudaOk" style="background:#0b5d2a;color:#fff;border:0;border-radius:8px;padding:10px 16px;font-weight:bold">Entendi</button></div></div>
+<!-- Usa o mesmo link do Web App da casca do ADMOPER (../config.js). -->
+<script src="../config.js"></script>
+<script>
+(function () {
+  var fr = document.getElementById('app'), abre = document.getElementById('abre'), msg = document.getElementById('msg'), bt = document.getElementById('tentar'), sp = document.getElementById('sp');
+  var URL_APP = String(window.ADMOPER_URL || '');
+  /* ?t=CHAVE no endereço desta página é repassado ao terminal (chave do computador) */
+  var t = (new URLSearchParams(location.search)).get('t') || '';
+  try { if (t) localStorage.setItem('almox_t', t); else t = localStorage.getItem('almox_t') || ''; } catch (e) {}
+  function falha(x) { sp.style.display = 'none'; msg.textContent = x; bt.style.display = ''; abre.style.display = 'flex'; abre.style.opacity = 1; }
+  function carregar() {
+    if (!/^https:\/\/script\.google\.com\/.+\/exec/.test(URL_APP)) return falha('Link do servidor não configurado em config.js.');
+    if (navigator.onLine === false) return falha('Sem conexão com a internet. Tentando de novo em 30 segundos…');
+    sp.style.display = ''; bt.style.display = 'none'; msg.textContent = 'Abrindo o terminal do almoxarifado…';
+    fr.src = URL_APP + (URL_APP.indexOf('?') >= 0 ? '&' : '?') + 'almox=1' + (t ? '&t=' + encodeURIComponent(t) : '');
+  }
+  fr.addEventListener('load', function () { if (!fr.src) return; abre.style.opacity = 0; setTimeout(function () { abre.style.display = 'none'; }, 400); });
+  bt.onclick = carregar;
+  window.addEventListener('online', carregar);
+  setInterval(function () { if (bt.style.display !== 'none' && navigator.onLine !== false) carregar(); }, 30000);
+  /* recarrega de madrugada para pegar versões novas sem ninguém mexer */
+  setInterval(function () { var d = new Date(); if (d.getHours() === 4 && d.getMinutes() < 4) location.reload(); }, 240000);
+  carregar();
+
+  /* ===== v1.2: instalar como app (Chrome/Edge) e tela cheia ===== */
+  var flut = document.getElementById('flut'), bInst = document.getElementById('instalar'), bCheia = document.getElementById('cheia'), ajuda = document.getElementById('ajuda'), pedido = null;
+  function instalado() { try { return matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true; } catch (e) { return false; } }
+  function cheiaAgora() { return !!(document.fullscreenElement || document.webkitFullscreenElement) || (screen.height - innerHeight < 4 && screen.width - innerWidth < 4); }
+  function mostrar() {
+    var inst = instalado();
+    bInst.style.display = inst ? 'none' : '';
+    bCheia.style.display = cheiaAgora() ? 'none' : '';
+    flut.style.display = (bInst.style.display === 'none' && bCheia.style.display === 'none') ? 'none' : 'flex';
+  }
+  if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {}); }); }
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); pedido = e; mostrar(); });
+  window.addEventListener('appinstalled', function () { pedido = null; mostrar(); });
+  bInst.onclick = function () {
+    if (pedido) { pedido.prompt(); pedido.userChoice.then(function () { pedido = null; mostrar(); }); return; }
+    ajuda.style.display = 'flex';
+  };
+  document.getElementById('ajudaOk').onclick = function () { ajuda.style.display = 'none'; };
+  bCheia.onclick = function () { var el = document.documentElement, f = el.requestFullscreen || el.webkitRequestFullscreen; if (f) try { f.call(el); } catch (e) {} };
+  document.addEventListener('fullscreenchange', mostrar); window.addEventListener('resize', mostrar);
+  setTimeout(mostrar, 1500);
+})();
+</script>
+</body>
+</html>
