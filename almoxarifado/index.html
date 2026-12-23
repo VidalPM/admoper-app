@@ -58,13 +58,23 @@
   #off .cr button{padding:5px 11px}
   #off .gr{display:grid;grid-template-columns:1fr 340px;gap:18px}@media(max-width:900px){#off .gr{grid-template-columns:1fr}}
   #off .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}#off .bar h2{margin:0;font-size:21px}#off .bar .sw{margin-left:auto}
+  /* v1.6: sair do terminal com senha */
+  #sairBt{position:fixed;left:8px;bottom:8px;z-index:7;width:30px;height:30px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:rgba(255,255,255,.35);font-size:15px;cursor:pointer}
+  #sairMd{position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;font-family:Arial,sans-serif}
+  #sairMd .bx{background:#fff;color:#1d2a22;width:min(420px,92vw);border-radius:14px;padding:20px 22px}
+  #sairMd h3{margin:0 0 8px;color:#0b5d2a}#sairMd input{width:100%;box-sizing:border-box;font-size:20px;padding:10px;border-radius:8px;border:1px solid #999;margin:8px 0}
+  #sairMd button{border:0;border-radius:8px;padding:10px 16px;font-weight:bold;cursor:pointer;margin-right:8px}
   #off table{width:100%;border-collapse:collapse;margin-top:8px}#off td,#off th{border-bottom:1px solid rgba(255,255,255,.12);padding:6px;text-align:left;font-size:14px}
 </style>
 </head>
 <body>
 <div id="abre"><div class="tit">TERMINAL ADMOPER ALMOXARIFADO</div><div class="sub">1CIA PMA</div><div class="sp" id="sp"></div><div id="msg">Abrindo o terminal do almoxarifado…</div><button id="tentar" style="display:none">Tentar de novo</button></div>
 <iframe id="app" title="Terminal ADMOPER Almoxarifado 1CIA PMA" allow="camera; fullscreen; clipboard-read; clipboard-write"></iframe>
-<div id="off"><div class="oT"><div class="oQ" id="oQ"></div><div class="oM">TERMINAL ADMOPER ALMOXARIFADO<small>1CIA PMA</small><span id="oH"></span></div><button type="button" class="dg" id="oSair" style="visibility:hidden">⏏ Sair</button></div><div class="oA" id="oA"></div><div class="oC" id="oC"></div><div class="oR"><b>TERMINAL ADMOPER ALMOXARIFADO 1CIA PMA v1.5 (sem internet)</b><br>Extensão do ADMOPER GESTÃO<br>Sargento Vidal - Gestão TIC 1ª Cia PMA</div></div>
+<div id="off"><div class="oT"><div class="oQ" id="oQ"></div><div class="oM">TERMINAL ADMOPER ALMOXARIFADO<small>1CIA PMA</small><span id="oH"></span></div><button type="button" class="dg" id="oSair" style="visibility:hidden">⏏ Sair</button></div><div class="oA" id="oA"></div><div class="oC" id="oC"></div><div class="oR"><b>TERMINAL ADMOPER ALMOXARIFADO 1CIA PMA v1.6 (sem internet)</b><br>Extensão do ADMOPER GESTÃO<br>Sargento Vidal - Gestão TIC 1ª Cia PMA</div></div>
+<button type="button" id="sairBt" title="Sair do terminal (pede senha)">⏻</button>
+<div id="sairMd"><div class="bx"><h3>Sair do terminal</h3><div id="sairTx">Digite a senha de saída do gestor ou de um auxiliar liberado.</div>
+ <input type="password" id="sairSn" autocomplete="off" maxlength="40"><div id="sairMsg" style="min-height:1.3em;color:#a12"></div>
+ <button type="button" id="sairOk" style="background:#0b5d2a;color:#fff">Sair</button><button type="button" id="sairNo" style="background:#ddd">Cancelar</button></div></div>
 <div id="desc"><div class="dx" id="descX"><div class="dh" id="descH">--:--</div><div class="dt">TERMINAL ADMOPER ALMOXARIFADO · aproxime-se ou toque na tela</div></div></div>
 <div class="flut" id="flut"><button type="button" id="instalar">⬇ Instalar o terminal</button><button type="button" id="cheia" title="Tela cheia">⛶</button></div>
 <div id="ajuda"><div class="bx"><h3>Instalar o terminal neste computador</h3>
@@ -126,7 +136,7 @@
 (function () {
   var FA_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.js', FA_MOD = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/model';
   var ORIG = /^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/i, fr = document.getElementById('app');
-  var C = { src: null, org: '', stream: null, on: false, mod: false, carr: false, desc: null, em: 0, tq: null, tf: null, tr: null, ocup: false, fotos: {}, ult: '' };
+  var C = { src: null, org: '', stream: null, on: false, mod: false, carr: false, desc: null, em: 0, tq: null, tf: null, tr: null, ocup: false, fotos: {}, ult: '', gal: [], galD: null };
   var v = document.createElement('video'); v.muted = true; v.autoplay = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
   v.style.cssText = 'position:fixed;left:-20px;top:-20px;width:2px;height:2px;opacity:0;pointer-events:none'; document.body.appendChild(v);
   var cv = document.createElement('canvas'); cv.width = cv.height = 220; var cx = cv.getContext && cv.getContext('2d');
@@ -136,7 +146,7 @@
     } catch (e) {} return false;
   }
   function env(m) { if (C.src) { try { C.src.postMessage(m, C.org); } catch (e) {} } }
-  function st(t, c) { var k = t + '|' + (c || ''); if (k === C.ult) return; C.ult = k; env({ almk: 'camSt', t: t, c: c || '' }); }
+  function st(t, c, ident) { var k = t + '|' + (c || ''); if (k === C.ult) return; C.ult = k; env({ almk: 'camSt', t: t, c: c || '', ident: ident || null }); }
   function detOpc(n, s) { return new faceapi.TinyFaceDetectorOptions({ inputSize: n || 320, scoreThreshold: s || 0.5 }); }
   function carregar() {
     if (C.mod || C.carr) { if (C.mod) escanear(); return; } C.carr = true; st('🔎 Preparando o reconhecimento facial…');
@@ -159,7 +169,8 @@
       if (C.ocup || !C.on || !v.videoWidth) return; C.ocup = true;
       faceapi.detectSingleFace(v, detOpc()).withFaceLandmarks(true).withFaceDescriptor().then(function (r) {
         C.ocup = false; if (!C.on) return;
-        if (r && r.descriptor) { C.desc = r.descriptor; C.em = Date.now(); st('✅ Rosto captado. Agora confirme o seu CPF.', 'ok'); }
+        if (r && r.descriptor) { C.desc = r.descriptor; C.em = Date.now(); var q = quem(r.descriptor);
+          if (q) st('✅ Rosto captado. Militar identificado: ' + q.nome + '. Confirme seu CPF.', 'ok', { id: q.id }); else st('✅ Rosto captado. Agora confirme o seu CPF.', 'ok'); }
         else if (!C.desc || Date.now() - C.em > 4000) { C.desc = null; st('🙂 Fique de frente para a câmera.'); }
       }).catch(function () { C.ocup = false; });
     }, 500);
@@ -184,6 +195,21 @@
     C.querer = false; clearTimeout(C.tr); clearInterval(C.tq); clearInterval(C.tf); C.ocup = false; C.ult = '';
     if (C.stream) { try { C.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} C.stream = null; }
     C.on = false; C.desc = null; try { v.srcObject = null; } catch (e) {}
+  }
+  /* v1.6: a câmera compara com as fotos do gestor e dos auxiliares para mostrar o nome antes do CPF.
+     As fotos chegam do servidor e ficam só na memória desta página; o CPF continua decidindo a entrada. */
+  var LIM_ID = 0.5;
+  function preparaGaleria(lista) {
+    C.gal = []; C.galD = null; if (!Array.isArray(lista) || !lista.length) return;
+    var pend = lista.slice(0, 40).filter(function (x) { return x && x.id && typeof x.foto === 'string' && x.foto.indexOf('data:image/') === 0; });
+    var vai = function () { if (!C.mod) { setTimeout(vai, 1000); return; }
+      Promise.all(pend.map(function (x) { return descFoto(x.foto).then(function (d) { return d ? { id: String(x.id), nome: String(x.nome || '').slice(0, 80), d: d } : null; }); }))
+        .then(function (r) { C.gal = r.filter(Boolean); }); };
+    vai();
+  }
+  function quem(desc) {
+    var melhor = null; (C.gal || []).forEach(function (g) { var d = faceapi.euclideanDistance(desc, g.d); if (d <= LIM_ID && (!melhor || d < melhor.dist)) melhor = { id: g.id, nome: g.nome, dist: d }; });
+    return melhor;
   }
   function descFoto(url) {
     return new Promise(function (res) {
@@ -264,7 +290,7 @@
   }
   window.ALMK_DESCANSO = { descansar: descansar, acordar: acordar, estado: function () { return { tela: M.tela, on: M.on }; } };
   ['mousedown', 'touchstart', 'keydown', 'wheel'].forEach(function (ev) { ds.addEventListener(ev, function (e) { e.preventDefault(); acordar('toque'); }); document.addEventListener(ev, function () { M.ult = Date.now(); }, true); });
-  setInterval(function () { if (!M.on && M.tela === 'inicio' && Date.now() - M.ult > DESC_MS) descansar(); }, 5000);
+  setInterval(function () { if (!M.on && M.tela === 'inicio' && !(window.ALMK_LIVRE && window.ALMK_LIVRE()) && Date.now() - M.ult > DESC_MS) descansar(); }, 5000);
 
   /* ===== v1.5: SEM INTERNET =====
      Com internet, depois de cada entrada, o terminal manda para cá o mínimo para funcionar sem rede (autorizados com o CPF só como
@@ -400,6 +426,53 @@
         }); }; };
     oe('oPel').onchange = function () { oe('oVer').innerHTML = ''; termos(); }; termos();
   }
+
+  /* ===== v1.6: sair do terminal com a senha do gestor ou de um auxiliar =====
+     Com internet, a senha é conferida no servidor; sem internet, com os códigos guardados na última conexão.
+     O navegador não bloqueia as teclas do Windows: para travar de verdade, use o acesso atribuído (quiosque) do Windows. */
+  var SAI = { pend: {}, n: 0, livre: false };
+  function hashSenha(sal, senha) { var h = String(sal) + '|' + String(senha), i = 0;
+    return new Promise(function (res) { (function passo() { if (i >= 2000) return res(h); i++; sha(h).then(function (x) { h = x; passo(); }); })(); }); }
+  function bloqueio() { try { var b = JSON.parse(localStorage.getItem('almox_sairerr') || '{}'); return b.n >= 5 && Date.now() - b.em < 600000; } catch (e) { return false; } }
+  function errou() { try { var b = JSON.parse(localStorage.getItem('almox_sairerr') || '{}'); if (Date.now() - (b.em || 0) > 600000) b = { n: 0 }; b.n = (b.n || 0) + 1; b.em = Date.now(); localStorage.setItem('almox_sairerr', JSON.stringify(b)); } catch (e) {} }
+  function conferirLocal(senha) {
+    var ss = (O.pac && O.pac.senhas) || [];
+    if (!ss.length) return Promise.resolve({ ok: false, msg: 'Sem internet e sem senhas guardadas neste computador.' });
+    return Promise.all(ss.map(function (x) { return hashSenha(x.s, senha).then(function (h) { return h === x.h ? x : null; }); })).then(function (r) {
+      var x = r.filter(Boolean)[0]; if (!x) return { ok: false, msg: 'Senha não confere.' };
+      var a = (O.pac.aut || []).filter(function (y) { return y.id === x.milId; })[0];
+      O.fila.push({ id: uuid(), em: Date.now(), tipo: 'SAIDA', milId: x.milId, hs: x.h }); salvarFila(); aviso();
+      return { ok: true, nome: a ? ((a.curto ? a.curto + ' ' : '') + a.nome) : '' };
+    });
+  }
+  function conferirServidor(senha) {
+    return new Promise(function (res) { var id = ++SAI.n; SAI.pend[id] = res; env({ almk: 'senhaSair', id: id, senha: senha });
+      setTimeout(function () { if (SAI.pend[id]) { delete SAI.pend[id]; res(null); } }, 8000); });
+  }
+  function liberar(nome) {
+    SAI.livre = true; M.tela = ''; if (M.on) acordar('tela'); oe('sairMd').style.display = 'none';
+    try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
+    try { window.close(); } catch (e) {}
+    setTimeout(function () {
+      oe('sairTx').innerHTML = '✅ Terminal liberado' + (nome ? ' por ' + esc(nome) : '') + '. Feche esta janela para usar o computador. Para voltar, abra o atalho do terminal.';
+      oe('sairSn').style.display = 'none'; oe('sairOk').textContent = 'Voltar ao terminal'; oe('sairOk').onclick = function () { location.reload(); };
+      oe('sairNo').style.display = 'none'; oe('sairMsg').textContent = ''; oe('sairMd').style.display = 'flex';
+    }, 400);
+  }
+  oe('sairBt').onclick = function () { if (SAI.livre) return; oe('sairMsg').textContent = ''; oe('sairSn').value = ''; oe('sairMd').style.display = 'flex'; setTimeout(function () { oe('sairSn').focus(); }, 50); };
+  oe('sairNo').onclick = function () { oe('sairMd').style.display = 'none'; };
+  oe('sairSn').onkeydown = function (e) { if (e.key === 'Enter') oe('sairOk').click(); };
+  oe('sairOk').onclick = function () {
+    if (SAI.livre) return; var sn = String(oe('sairSn').value || '');
+    if (bloqueio()) { oe('sairMsg').textContent = 'Muitas tentativas erradas. Espere 10 minutos.'; return; }
+    if (!sn) { oe('sairMsg').textContent = 'Digite a senha.'; return; }
+    oe('sairMsg').textContent = 'Conferindo…'; oe('sairOk').disabled = true;
+    var fim = function (r) { oe('sairOk').disabled = false; oe('sairSn').value = '';
+      if (r && r.ok) { try { localStorage.removeItem('almox_sairerr'); } catch (e) {} liberar(r.nome); } else { errou(); oe('sairMsg').textContent = (r && r.msg) || 'Senha não confere.'; } };
+    if (C.src && O.viuOla && !O.on) conferirServidor(sn).then(function (r) { if (r) fim(r); else conferirLocal(sn).then(fim); });
+    else conferirLocal(sn).then(fim);
+  };
+  window.ALMK_LIVRE = function () { return SAI.livre; };
   window.ALMK_OFF = { mostrar: mostrarOff, esconder: esconderOff, estado: function () { return { on: O.on, fila: O.fila.slice(), pac: !!O.pac, tela: O.tela, ses: !!O.ses }; } };
   /* quando mostrar o modo sem internet */
   window.addEventListener('offline', function () { if (M.tela !== 'app' && M.tela !== 'login') mostrarOff(); });
@@ -416,7 +489,9 @@
     if (d.almk === 'atividade') { M.ult = Date.now(); return; }
     if (d.almk === 'pacote' && d.p && d.p.ok && d.p.sal) { O.pac = d.p; gPut('pacote', d.p); return; }
     if (d.almk === 'filaOk') { filaOk(d.r); return; }
+    if (d.almk === 'senhaOk' && SAI.pend[d.id]) { var f = SAI.pend[d.id]; delete SAI.pend[d.id]; f(d.r || { ok: false }); return; }
     if (d.almk === 'camLigar') { if (M.on) acordar('tela'); movDesligar(); ligar(); }
+    else if (d.almk === 'galeria') preparaGaleria(d.lista);
     else if (d.almk === 'camDesligar') desligar();
     else if (d.almk === 'comparar') comparar(d.foto, d.limite).then(function (r) { C.desc = null; env({ almk: 'face', id: d.id, r: r }); });
   });
