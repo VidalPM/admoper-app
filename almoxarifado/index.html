@@ -80,7 +80,8 @@
 <button type="button" id="sairBt" title="Sair do terminal (pede senha)">⏻</button>
 <div id="sairMd"><div class="bx"><h3>Sair do terminal</h3><div id="sairTx">Digite a senha de saída do gestor ou de um auxiliar liberado.</div>
  <input type="password" id="sairSn" autocomplete="off" maxlength="40"><div id="sairMsg" style="min-height:1.3em;color:#a12"></div>
- <button type="button" id="sairOk" style="background:#0b5d2a;color:#fff">Sair</button><button type="button" id="sairNo" style="background:#ddd">Cancelar</button></div></div>
+ <button type="button" id="sairOk" style="background:#0b5d2a;color:#fff">Sair</button><button type="button" id="sairGrv" style="background:#c9a227;color:#14281d">🎙️ Gravar voz</button><button type="button" id="sairNo" style="background:#ddd">Cancelar</button></div></div>
+<div id="grv" style="position:fixed;inset:0;z-index:11;background:#0d1f15;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;font-family:Arial,sans-serif;padding:24px;box-sizing:border-box;text-align:center"><div style="font-size:15px;color:#c9a227;letter-spacing:1px">🎙️ GRAVAR A VOZ DO TERMINAL <span id="grvN"></span></div><div id="grvTx" style="font-size:clamp(28px,4.6vw,58px);line-height:1.25;max-width:1100px;margin:28px 0 18px;font-weight:bold"></div><div id="grvSt" style="font-size:22px;min-height:1.4em;margin-bottom:22px"></div><div id="grvBt" style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center"></div><div style="margin-top:22px;font-size:14px;color:#a9bbad;max-width:900px">Depois do bipe, leia em voz alta só o texto em branco. A gravação para sozinha quando você fica em silêncio. As gravações ficam guardadas neste computador.</div></div>
 <div id="lembra" role="alert"></div>
 <div id="desc"><div class="dx" id="descX"><div class="dh" id="descH">--:--</div><div class="dt">TERMINAL ADMOPER ALMOXARIFADO · aproxime-se ou toque na tela</div></div></div>
 <div class="flut" id="flut"><button type="button" id="instalar">⬇ Instalar o terminal</button><button type="button" id="cheia" title="Tela cheia">⛶</button></div>
@@ -155,9 +156,9 @@
   function env(m) { if (C.src) { try { C.src.postMessage(m, C.org); } catch (e) {} } }
   function st(t, c, ident) { var k = t + '|' + (c || ''); if (k === C.ult) return; C.ult = k; env({ almk: 'camSt', t: t, c: c || '', ident: ident || null }); }
   function detOpc(n, s) { return new faceapi.TinyFaceDetectorOptions({ inputSize: n || 320, scoreThreshold: s || 0.5 }); }
-  function carregar() {
-    if (C.mod || C.carr) { if (C.mod) escanear(); return; } C.carr = true; st('🔎 Preparando o reconhecimento facial…');
-    var falhou = function () { C.carr = false; st('⚠️ O reconhecimento facial não carregou. Siga só com o CPF.', 'off'); };
+  function carregar(quieto) {
+    if (C.mod || C.carr) { if (C.mod && !quieto) escanear(); return; } C.carr = true; if (!quieto) st('🔎 Preparando o reconhecimento facial…');
+    var falhou = function () { C.carr = false; if (!quieto) st('⚠️ O reconhecimento facial não carregou. Siga só com o CPF.', 'off'); };
     var go = function () { try { Promise.all([faceapi.nets.tinyFaceDetector.loadFromUri(FA_MOD), faceapi.nets.faceLandmark68TinyNet.loadFromUri(FA_MOD), faceapi.nets.faceRecognitionNet.loadFromUri(FA_MOD)]).then(function () { C.carr = false; C.mod = true; if (C.on) escanear(); }).catch(falhou); } catch (e) { falhou(); } };
     if (window.faceapi) return go();
     var sc = document.createElement('script'); sc.src = FA_URL; sc.onload = go; sc.onerror = falhou; document.head.appendChild(sc);
@@ -186,20 +187,28 @@
     clearTimeout(C.tr); if (C.on) { st(C.desc ? '✅ Rosto captado. Agora confirme o seu CPF.' : '🙂 Olhe para a câmera…', C.desc ? 'ok' : ''); return; }
     if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { st('📷 Câmera indisponível neste computador. Siga só com o CPF.', 'off'); return; }
     st('📷 Ligando a câmera…'); C.querer = true;
-    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false }).then(function (s) {
-      if (!C.querer) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
+    var usar = function (s) {
+      clearTimeout(C.tw);
+      if (!C.querer || C.on) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
       C.stream = s; C.on = true; v.srcObject = s; try { var p = v.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
       quadros(); carregar();
-    }).catch(function (e) {
+    };
+    /* v1.8b: se a câmera da tela inicial (presença) já está ligada, usa a mesma, sem abrir a câmera duas vezes */
+    var vivo = false; try { vivo = !!M.stream && (M.stream.getTracks ? M.stream.getTracks() : []).some(function (t) { return t.readyState !== 'ended'; }); } catch (e) {}
+    if (vivo) { var ms = M.stream; M.stream = null; clearInterval(M.tm); M.tm = null; M.prev = null; usar(ms); return; }
+    if (M.stream) movDesligar();
+    clearTimeout(C.tw); C.tw = setTimeout(function () { if (C.querer && !C.on) { st('📷 A câmera não respondeu. Tentando de novo…'); ligar(); } }, 9000);
+    navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 } }, audio: false }).then(usar).catch(function (e) {
+      clearTimeout(C.tw);
       var n = e && e.name;
       st(n === 'NotFoundError' || n === 'OverconstrainedError' ? '📷 Nenhuma câmera encontrada. Siga só com o CPF.'
-        : n === 'NotReadableError' || n === 'AbortError' ? '📷 A câmera está em uso por outro programa. Feche-o; tento de novo em 10 segundos.'
+        : n === 'NotReadableError' || n === 'AbortError' ? '📷 A câmera está em uso por outro programa. Feche-o; tentando de novo…'
         : '📷 Câmera bloqueada. Clique no cadeado ao lado do endereço e permita a câmera.', 'off');
-      if (C.querer) C.tr = setTimeout(function () { if (C.querer && !C.on) ligar(); }, 10000);
+      if (C.querer) C.tr = setTimeout(function () { if (C.querer && !C.on) ligar(); }, n === 'NotReadableError' || n === 'AbortError' ? 3000 : 10000);
     });
   }
   function desligar() {
-    C.querer = false; clearTimeout(C.tr); clearInterval(C.tq); clearInterval(C.tf); C.ocup = false; C.ult = '';
+    C.querer = false; clearTimeout(C.tr); clearTimeout(C.tw); clearInterval(C.tq); clearInterval(C.tf); C.ocup = false; C.ult = '';
     if (C.stream) { try { C.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} C.stream = null; }
     C.on = false; C.desc = null; try { v.srcObject = null; } catch (e) {}
   }
@@ -207,15 +216,17 @@
      As fotos chegam do servidor e ficam só na memória desta página; o CPF continua decidindo a entrada. */
   var LIM_ID = 0.5;
   function preparaGaleria(lista) {
-    C.gal = []; C.galD = null; if (!Array.isArray(lista) || !lista.length) return;
-    var pend = lista.slice(0, 40).filter(function (x) { return x && x.id && typeof x.foto === 'string' && x.foto.indexOf('data:image/') === 0; });
+    C.gal = []; C.galD = null; C.galLista = []; if (!Array.isArray(lista) || !lista.length) return;
+    C.galLista = lista.filter(function (x) { return x && x.id; }).map(function (x) { return { id: String(x.id), nome: String(x.nome || '').slice(0, 80), guerra: String(x.guerra || '').slice(0, 40) }; });
+    var pend = lista.slice(0, 150).filter(function (x) { return x && x.id && typeof x.foto === 'string' && x.foto.indexOf('data:image/') === 0; });
     var vai = function () { if (!C.mod) { setTimeout(vai, 1000); return; }
-      Promise.all(pend.map(function (x) { return descFoto(x.foto).then(function (d) { return d ? { id: String(x.id), nome: String(x.nome || '').slice(0, 80), d: d } : null; }); }))
+      Promise.all(pend.map(function (x) { return descFoto(x.foto).then(function (d) { return d ? { id: String(x.id), nome: String(x.nome || '').slice(0, 80), guerra: String(x.guerra || '').slice(0, 40), d: d } : null; }); }))
         .then(function (r) { C.gal = r.filter(Boolean); }); };
+    if (!C.mod) carregar(true); /* v1.8d: carrega o reconhecimento já na tela inicial, para saudar pelo nome */
     vai();
   }
   function quem(desc) {
-    var melhor = null; (C.gal || []).forEach(function (g) { var d = faceapi.euclideanDistance(desc, g.d); if (d <= LIM_ID && (!melhor || d < melhor.dist)) melhor = { id: g.id, nome: g.nome, dist: d }; });
+    var melhor = null; (C.gal || []).forEach(function (g) { var d = faceapi.euclideanDistance(desc, g.d); if (d <= LIM_ID && (!melhor || d < melhor.dist)) melhor = { id: g.id, nome: g.nome, guerra: g.guerra, dist: d }; });
     return melhor;
   }
   function descFoto(url) {
@@ -275,33 +286,57 @@
   var VOZ = { ult: 0, MIN: 120000 };
   function saudacao() { var h = new Date().getHours(); return h >= 5 && h < 12 ? 'Bom dia' : h >= 12 && h < 18 ? 'Boa tarde' : 'Boa noite'; }
   var LEMBRETE = 'Não esqueça de registrar aqui, neste terminal, tudo que você retirar do almoxarifado.';
-  function dizer(txt) { try { if (!('speechSynthesis' in window)) return; var u = new SpeechSynthesisUtterance(txt), vz = melhorVoz(); u.lang = 'pt-BR'; u.rate = vz && /natural|online|neural|google/i.test(vz.name) ? 1.08 : 1.15; if (vz) u.voice = vz; speechSynthesis.speak(u); } catch (e) {} }
+  /* v1.8c: espera o Chrome carregar a lista de vozes (na 1ª fala ela vem vazia e o Chrome usava uma voz qualquer) */
+  function comVoz(fn) { var vs = []; try { vs = speechSynthesis.getVoices() || []; } catch (e) {} if (vs.length) return fn();
+    var feito = false, ok = function () { if (feito) return; feito = true; fn(); };
+    try { speechSynthesis.addEventListener('voiceschanged', ok, { once: true }); } catch (e) {} setTimeout(ok, 2500); }
+  function velVoz(vz) { return !vz ? 1.05 : /google/i.test(vz.name) ? 1.0 : /natural|online|neural/i.test(vz.name) ? 1.05 : 1.1; }
+  function dizer(txt, limpar) { try { if (!('speechSynthesis' in window)) return; comVoz(function () { try { var u = new SpeechSynthesisUtterance(txt), vz = melhorVoz(); u.lang = 'pt-BR'; u.rate = velVoz(vz); u.pitch = 1; if (vz) u.voice = vz; if (limpar) speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} }); } catch (e) {} }
   /* v1.7: 5 segundos depois da saudação, se ninguém mexer no terminal, lembra de registrar a retirada (voz e aviso na tela) */
   function lembrete(desde) {
     clearTimeout(VOZ.tl); VOZ.tl = setTimeout(function () {
       if (M.on || M.ult > desde || (M.tela !== 'inicio')) return;
       var b = document.getElementById('lembra'); b.textContent = '📋 ' + LEMBRETE; b.style.display = 'block';
-      clearTimeout(VOZ.tb); VOZ.tb = setTimeout(function () { b.style.display = 'none'; }, 15000); dizer(LEMBRETE);
+      clearTimeout(VOZ.tb); VOZ.tb = setTimeout(function () { b.style.display = 'none'; }, 15000); falarGravado(['lemb'], LEMBRETE);
     }, 5000);
   }
   ['mousedown', 'touchstart', 'keydown'].forEach(function (ev) { document.addEventListener(ev, function () { var b = document.getElementById('lembra'); if (b) b.style.display = 'none'; }, true); });
-  function falar() {
+  function nomeFala(q) {
+    var n = String((q && (q.guerra || q.nome)) || '').replace(/^(\d+\s*[ºo°]\s*)?(sd|cb|sgt|sub\s*ten|st|asp|ten|cap|maj|tc|ten\s*cel|cel)\.?\s+/i, '').trim();
+    return n ? n.toLowerCase().replace(/(^|\s)\S/g, function (c) { return c.toUpperCase(); }) : '';
+  }
+  /* v1.8d: na tela inicial, se a câmera reconhecer o militar (foto do Efetivo), a saudação usa o nome; senão, "militar".
+     O reconhecimento aqui só escolhe a palavra da saudação: a entrada continua com o CPF. */
+  function quemAgora(cb) {
+    if (!C.mod || !C.gal || !C.gal.length || !window.faceapi) return cb(null);
+    var n = 0, fim = false, tenta = function () {
+      if (fim) return; if (n++ >= 6 || !v.videoWidth) { fim = true; return cb(null); }
+      faceapi.detectSingleFace(v, detOpc(320, 0.5)).withFaceLandmarks(true).withFaceDescriptor().then(function (r) {
+        var q = r && r.descriptor ? quem(r.descriptor) : null; if (q) { fim = true; return cb(q); } setTimeout(tenta, 300);
+      }).catch(function () { setTimeout(tenta, 300); });
+    };
+    tenta();
+  }
+  function falar(q) {
     try {
-      if (!('speechSynthesis' in window) || Date.now() - VOZ.ult < VOZ.MIN) return; VOZ.ult = Date.now();
-      var u = new SpeechSynthesisUtterance(saudacao() + ', militar. Seja bem-vindo ao almoxarifado. O que vai querer hoje?');
-      var vz = melhorVoz(); u.lang = 'pt-BR'; u.rate = vz && /natural|online|neural|google/i.test(vz.name) ? 1.08 : 1.15; u.pitch = 1;
-      if (vz) u.voice = vz; speechSynthesis.cancel(); speechSynthesis.speak(u);
+      if (!('speechSynthesis' in window)) return; VOZ.ult = Date.now();
+      var nm = q ? nomeFala(q) : '';
+      falarGravado([perK(), q && nm ? 'm_' + q.id : 's_mil'], saudacao() + ', ' + (nm || 'militar') + '. Seja bem-vindo ao almoxarifado. O que vai querer hoje?', true);
     } catch (e) {}
   }
   /* v1.7: escolhe a voz mais natural em português do Brasil: primeiro as vozes neurais (Edge: Microsoft Francisca/Thalita/Antonio
      Online Natural; Chrome: Google português do Brasil), depois a do Windows. As neurais precisam de internet; sem rede, fica a do Windows. */
   function melhorVoz() {
+    /* v1.8d: voz MASCULINA em português do Brasil. Edge: Microsoft Antonio Online (Natural). Chrome no Windows: Microsoft Daniel
+       (vem com o pacote de fala pt-BR do Windows). Sem voz masculina, usa a melhor que houver. */
     var vs = []; try { vs = speechSynthesis.getVoices() || []; } catch (e) {}
     var br = vs.filter(function (x) { return /^pt[-_]BR/i.test(x.lang); }), pt = vs.filter(function (x) { return /^pt/i.test(x.lang); });
     var pega = function (re, l) { return (l || br).filter(function (x) { return re.test(x.name); })[0]; };
     var neural = navigator.onLine !== false;
-    return (neural && (pega(/Francisca.*(Natural|Online)/i) || pega(/Thalita.*(Natural|Online)/i) || pega(/(Natural|Online|Neural)/i) || pega(/Google/i)))
-      || pega(/Maria/i) || br[0] || pt[0] || null;
+    var masc = /(Antonio|Daniel|Donato|Fabio|Humberto|Julio|Nicolau|Valerio|Macerio|Leandro|Male|Masculin)/i;
+    return (neural && pega(/Antonio.*(Natural|Online)/i)) || (neural && pega(/(Natural|Online|Neural)/i, br.filter(function (x) { return masc.test(x.name); })))
+      || pega(/Daniel/i) || pega(masc)
+      || (neural && (pega(/Francisca.*(Natural|Online)/i) || pega(/Google/i))) || pega(/Maria/i) || br[0] || pt[0] || null;
   }
   window.ALMK_VOZ = function () { var v = melhorVoz(); return v ? v.name : ''; };
   try { if ('speechSynthesis' in window) { speechSynthesis.getVoices(); speechSynthesis.addEventListener && speechSynthesis.addEventListener('voiceschanged', function () { speechSynthesis.getVoices(); }); } } catch (e) {}
@@ -321,17 +356,17 @@
      Enquanto a pessoa continua passando na frente, nada se repete. Depois de 8 s sem movimento (ela entrou),
      uma nova passagem em até 10 minutos, sem ninguém ter usado o terminal, é a saída: "Não vai levar nada hoje?…".
      Se alguém usar o terminal, a visita acaba ali (não há aviso de saída). */
-  var VIS = null, SAIDA = 'Não vai levar nada hoje? Se levar, não esqueça de registrar aqui.';
+  var VIS = null, SAIDA = 'Não vai levar nada? Se levar, não esqueça de registrar aqui, pois levar algo sem registro pode causar transtornos administrativos ao administrador do almoxarifado. E não esqueça que toda entrada e saída do almoxarifado, mesmo sem cadastro, está sendo registrada pelas câmeras.';
   function avisoTela(txt) { var b = document.getElementById('lembra'); b.textContent = txt; b.style.display = 'block'; clearTimeout(VOZ.tb); VOZ.tb = setTimeout(function () { b.style.display = 'none'; }, 15000); }
   function movimento() {
     var agora = Date.now();
     if (VIS && (agora - VIS.em > 600000 || M.ult > VIS.uso)) VIS = null;
     if (VIS) {
-      if (agora - VIS.ultMov >= 8000) { VIS = null; acordar('movimento'); clearTimeout(VOZ.tl); avisoTela('🚪 ' + SAIDA); try { speechSynthesis.cancel(); } catch (e) {} dizer(SAIDA); return; }
+      if (agora - VIS.ultMov >= 8000) { VIS = null; acordar('movimento'); clearTimeout(VOZ.tl); avisoTela('🚪 ' + SAIDA); try { speechSynthesis.cancel(); } catch (e) {} falarGravado(['saida'], SAIDA); return; }
       VIS.ultMov = agora; return;
     }
     acordar('movimento'); var t1 = Date.now();
-    if (agora - VOZ.ult >= VOZ.MIN) { falar(); lembrete(t1); }
+    if (agora - VOZ.ult >= VOZ.MIN) { VOZ.ult = agora; quemAgora(function (q) { if (M.tela === 'inicio') falar(q); }); lembrete(t1); }
     VIS = { em: agora, ultMov: agora, uso: t1 };
   }
   window.ALMK_DESCANSO = { descansar: descansar, acordar: acordar, movimento: movimento, estado: function () { return { tela: M.tela, on: M.on, cam: !!M.stream, visita: !!VIS }; } };
@@ -518,9 +553,92 @@
     oe('sairMsg').textContent = 'Conferindo…'; oe('sairOk').disabled = true;
     var fim = function (r) { oe('sairOk').disabled = false; oe('sairSn').value = '';
       if (r && r.ok) { try { localStorage.removeItem('almox_sairerr'); } catch (e) {} liberar(r.nome); } else { errou(); oe('sairMsg').textContent = (r && r.msg) || 'Senha não confere.'; } };
-    if (C.src && O.viuOla && !O.on) conferirServidor(sn).then(function (r) { if (r) fim(r); else conferirLocal(sn).then(fim); });
-    else conferirLocal(sn).then(fim);
+    conferirSenha(sn, fim);
   };
+  function conferirSenha(sn, fim) { if (C.src && O.viuOla && !O.on) conferirServidor(sn).then(function (r) { if (r) fim(r); else conferirLocal(sn).then(fim); }); else conferirLocal(sn).then(fim); }
+  oe('sairGrv').onclick = function () {
+    if (SAI.livre) return; var sn = String(oe('sairSn').value || '');
+    if (bloqueio()) { oe('sairMsg').textContent = 'Muitas tentativas erradas. Espere 10 minutos.'; return; }
+    if (!sn) { oe('sairMsg').textContent = 'Digite a senha para gravar a voz.'; return; }
+    oe('sairMsg').textContent = 'Conferindo…';
+    conferirSenha(sn, function (r) { oe('sairSn').value = '';
+      if (r && r.ok) { try { localStorage.removeItem('almox_sairerr'); } catch (e) {} oe('sairMd').style.display = 'none'; oe('sairMsg').textContent = ''; grvAbrir(); }
+      else { errou(); oe('sairMsg').textContent = (r && r.msg) || 'Senha não confere.'; } });
+  };
+
+  /* ===== v1.8d: gravar a voz do terminal (teleprompter) =====
+     Mostra cada frase em letras grandes; depois do bipe grava, para no silêncio e guarda neste computador (IndexedDB).
+     Na tela inicial o terminal toca a gravação; quando faltar, usa a voz masculina do computador. */
+  var GRV = { i: 0, lista: [], st: null, rec: null, ctx: null, tm: null, prev: '' };
+  function perK() { var h = new Date().getHours(); return h >= 5 && h < 12 ? 'p_bd' : h >= 12 && h < 18 ? 'p_bt' : 'p_bn'; }
+  function grvItens() {
+    var cz = saudacao() + ',', resto = '. Seja bem-vindo ao almoxarifado. O que vai querer hoje?';
+    var l = [{ k: 'p_bd', t: 'Bom dia,' }, { k: 'p_bt', t: 'Boa tarde,' }, { k: 'p_bn', t: 'Boa noite,' },
+      { k: 's_mil', c: cz, t: 'militar' + resto }, { k: 'lemb', t: LEMBRETE }, { k: 'saida', t: SAIDA }];
+    (C.galLista || []).forEach(function (g) { var n = nomeFala(g); if (n) l.push({ k: 'm_' + g.id, c: cz, t: n + resto, quem: g.nome }); });
+    return l;
+  }
+  function vozBlob(k) { return PRONTO.then(function () { return IDB ? gGet('voz:' + k) : null; }); }
+  function grvMic() { if (GRV.st && GRV.st.active) return Promise.resolve(GRV.st);
+    return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false }).then(function (s) { GRV.st = s; return s; }); }
+  function bipe() { return new Promise(function (res) { try { var c = GRV.ctx || (GRV.ctx = new (window.AudioContext || window.webkitAudioContext)()); if (c.resume) c.resume();
+    var o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; g.gain.value = 0.25; o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + 0.22); setTimeout(res, 380); } catch (e) { res(); } }); }
+  function grvMostra(msg) {
+    var it = GRV.lista[GRV.i]; if (!it) return;
+    oe('grvN').textContent = '· ' + (GRV.i + 1) + ' de ' + GRV.lista.length + (it.quem ? ' · ' + it.quem : '');
+    oe('grvTx').innerHTML = (it.c ? '<span style="color:#55705d">' + esc(it.c) + '</span> ' : '') + esc(it.t);
+    vozBlob(it.k).then(function (b) {
+      oe('grvSt').textContent = msg || (b ? '✅ Já gravado. Pode ouvir, regravar ou ir para o próximo.' : 'Ainda não gravado.');
+      var bt = [['◀ Anterior', 'ant'], [b ? '🔁 Regravar' : '🔴 Gravar', 'rec']];
+      if (b) bt.push(['▶ Ouvir', 'ouv']); bt.push(['Próximo ▶', 'prox'], ['✖ Fechar', 'fim']);
+      oe('grvBt').innerHTML = bt.map(function (x) { return '<button type="button" data-a="' + x[1] + '" style="font-size:20px;padding:14px 22px;border:0;border-radius:10px;font-weight:bold;cursor:pointer;background:' + (x[1] === 'rec' ? '#c9a227;color:#14281d' : x[1] === 'fim' ? '#5a2020;color:#fff' : '#1f4a30;color:#fff') + '">' + x[0] + '</button>'; }).join('');
+    });
+  }
+  function grvGravar() {
+    var it = GRV.lista[GRV.i]; if (!it || GRV.rec) return; oe('grvBt').innerHTML = '';
+    if (!window.MediaRecorder) { oe('grvSt').textContent = '⚠️ Este navegador não grava áudio.'; return grvMostra('⚠️ Este navegador não grava áudio.'); }
+    oe('grvSt').textContent = 'Prepare-se…';
+    grvMic().then(function (s) {
+      return bipe().then(function () {
+        var c = GRV.ctx, an = c.createAnalyser(); an.fftSize = 1024; c.createMediaStreamSource(s).connect(an);
+        var buf = new Float32Array(an.fftSize), ped = [], rec = new MediaRecorder(s), ini = Date.now(), falou = 0, cala = 0;
+        GRV.rec = rec; rec.ondataavailable = function (e) { if (e.data && e.data.size) ped.push(e.data); };
+        rec.onstop = function () { clearInterval(GRV.tm); GRV.rec = null;
+          if (!falou) return grvMostra('🤔 Não ouvi nada. Fale mais perto do microfone e grave de novo.');
+          var b = new Blob(ped, { type: rec.mimeType || 'audio/webm' });
+          gPut('voz:' + it.k, b).then(function (ok) { if (!ok) return grvMostra('⚠️ Não consegui guardar a gravação neste computador.'); grvMostra('✅ Gravado. Ouvindo…'); tocarBlobs([b]); }); };
+        rec.start(); oe('grvSt').innerHTML = '🔴 Gravando… leia agora';
+        GRV.tm = setInterval(function () {
+          an.getFloatTimeDomainData(buf); var q = 0; for (var j = 0; j < buf.length; j++) q += buf[j] * buf[j]; q = Math.sqrt(q / buf.length);
+          var t = Date.now() - ini; if (q > 0.03) { falou = falou || t; cala = 0; } else if (falou) cala += 100;
+          if ((falou && cala >= 1300) || (!falou && t > 7000) || t > 20000) { try { rec.stop(); } catch (e) {} }
+        }, 100);
+      });
+    }).catch(function () { grvMostra('⚠️ O microfone não ligou. Confira se está conectado e se outro programa não está usando.'); });
+  }
+  var AUD = null;
+  function tocarBlobs(bs, fim) { try { if (AUD) { AUD.pause(); AUD = null; } } catch (e) {} var i = 0;
+    var vai = function () { if (i >= bs.length) { AUD = null; return fim && fim(); } var u = URL.createObjectURL(bs[i++]), a = new Audio(u); AUD = a;
+      a.onended = function () { URL.revokeObjectURL(u); vai(); }; a.onerror = function () { URL.revokeObjectURL(u); vai(); }; var p = a.play(); if (p && p.catch) p.catch(function () { vai(); }); };
+    vai(); }
+  /* toca as gravações das chaves; se faltar alguma, fala o texto com a voz do computador */
+  function falarGravado(ks, txt, limpar) {
+    Promise.all(ks.map(vozBlob)).then(function (bs) { if (bs.every(Boolean)) { try { if (limpar) speechSynthesis.cancel(); } catch (e) {} tocarBlobs(bs); } else dizer(txt, limpar); }).catch(function () { dizer(txt, limpar); });
+  }
+  function grvAbrir() {
+    GRV.lista = grvItens(); GRV.i = 0; GRV.prev = M.tela; M.tela = 'gravar'; movDesligar(); if (M.on) acordar('tela');
+    oe('grv').style.display = 'flex';
+    oe('grvBt').onclick = function (e) { var a = e.target && e.target.getAttribute && e.target.getAttribute('data-a'); if (!a || GRV.rec) return;
+      if (a === 'rec') grvGravar(); else if (a === 'ouv') vozBlob(GRV.lista[GRV.i].k).then(function (b) { if (b) tocarBlobs([b]); });
+      else if (a === 'ant') { if (GRV.i > 0) GRV.i--; grvMostra(); }
+      else if (a === 'prox') { if (GRV.i < GRV.lista.length - 1) { GRV.i++; grvMostra(); vozBlob(GRV.lista[GRV.i].k).then(function (b) { if (!b) setTimeout(grvGravar, 1200); }); } else grvMostra('🎉 Fim da lista. Toque em Fechar.'); }
+      else if (a === 'fim') grvFechar(); };
+    grvMostra(GRV.lista.length > 6 ? '' : 'A lista de militares ainda não chegou do servidor. Grave as frases e abra de novo daqui a pouco para os nomes.');
+  }
+  function grvFechar() { try { if (GRV.rec) GRV.rec.stop(); } catch (e) {} clearInterval(GRV.tm);
+    try { if (GRV.st) GRV.st.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} GRV.st = null;
+    oe('grv').style.display = 'none'; M.tela = GRV.prev || 'inicio'; M.ult = Date.now(); }
+  window.ALMK_GRAVAR = { abrir: grvAbrir, fechar: grvFechar, itens: grvItens, galeria: function (l) { preparaGaleria(l); } };
 
   /* ===== v1.8: sempre em tela cheia =====
      Fora da tela cheia, uma tela de bloqueio cobre o terminal até voltar à tela cheia (um toque) ou digitar a senha de saída.
@@ -551,7 +669,7 @@
     if (d.almk === 'pacote' && d.p && d.p.ok && d.p.sal) { O.pac = d.p; gPut('pacote', d.p); return; }
     if (d.almk === 'filaOk') { filaOk(d.r); return; }
     if (d.almk === 'senhaOk' && SAI.pend[d.id]) { var f = SAI.pend[d.id]; delete SAI.pend[d.id]; f(d.r || { ok: false }); return; }
-    if (d.almk === 'camLigar') { if (M.on) acordar('tela'); movDesligar(); ligar(); }
+    if (d.almk === 'camLigar') { if (M.on) acordar('tela'); ligar(); movDesligar(); }
     else if (d.almk === 'galeria') preparaGaleria(d.lista);
     else if (d.almk === 'camDesligar') desligar();
     else if (d.almk === 'comparar') comparar(d.foto, d.limite).then(function (r) { C.desc = null; env({ almk: 'face', id: d.id, r: r }); });
