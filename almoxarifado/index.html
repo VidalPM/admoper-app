@@ -60,8 +60,10 @@
   #off .gr{display:grid;grid-template-columns:1fr 340px;gap:18px}@media(max-width:900px){#off .gr{grid-template-columns:1fr}}
   #off .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}#off .bar h2{margin:0;font-size:21px}#off .bar .sw{margin-left:auto}
   /* v1.6: sair do terminal com senha */
+  #trava{position:fixed;inset:0;z-index:8;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#0b1a12;color:#e9efe9;font-family:Arial,sans-serif;text-align:center;padding:20px}
+  #trava b{font-size:26px}#trava button{border:0;border-radius:12px;padding:14px 22px;font:bold 18px Arial,sans-serif;cursor:pointer}
   #sairBt{position:fixed;left:8px;bottom:8px;z-index:7;width:30px;height:30px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:rgba(255,255,255,.35);font-size:15px;cursor:pointer}
-  #sairMd{position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;font-family:Arial,sans-serif}
+  #sairMd{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;font-family:Arial,sans-serif}
   #sairMd .bx{background:#fff;color:#1d2a22;width:min(420px,92vw);border-radius:14px;padding:20px 22px}
   #sairMd h3{margin:0 0 8px;color:#0b5d2a}#sairMd input{width:100%;box-sizing:border-box;font-size:20px;padding:10px;border-radius:8px;border:1px solid #999;margin:8px 0}
   #sairMd button{border:0;border-radius:8px;padding:10px 16px;font-weight:bold;cursor:pointer;margin-right:8px}
@@ -72,6 +74,9 @@
 <div id="abre"><div class="tit">TERMINAL ADMOPER ALMOXARIFADO</div><div class="sub">1CIA PMA</div><div class="sp" id="sp"></div><div id="msg">Abrindo o terminal do almoxarifado…</div><button id="tentar" style="display:none">Tentar de novo</button></div>
 <iframe id="app" title="Terminal ADMOPER Almoxarifado 1CIA PMA" allow="camera; fullscreen; clipboard-read; clipboard-write"></iframe>
 <div id="off"><div class="oT"><div class="oQ" id="oQ"></div><div class="oM">TERMINAL ADMOPER ALMOXARIFADO<small>1CIA PMA</small><span id="oH"></span></div><button type="button" class="dg" id="oSair" style="visibility:hidden">⏏ Sair</button></div><div class="oA" id="oA"></div><div class="oC" id="oC"></div><div class="oR"><b>TERMINAL ADMOPER ALMOXARIFADO 1CIA PMA v1.8 (sem internet)</b><br>Extensão do ADMOPER GESTÃO<br>Sargento Vidal - Gestão TIC 1ª Cia PMA</div></div>
+<div id="trava"><b>🔒 TERMINAL ADMOPER ALMOXARIFADO</b><div>O terminal funciona só em tela cheia.</div>
+ <button type="button" id="travaVolta" style="background:#c9a227;color:#14281d">⛶ Voltar à tela cheia</button>
+ <button type="button" id="travaSair" style="background:rgba(255,255,255,.12);color:#fff;font-size:14px">⏻ Sair do terminal (pede senha)</button></div>
 <button type="button" id="sairBt" title="Sair do terminal (pede senha)">⏻</button>
 <div id="sairMd"><div class="bx"><h3>Sair do terminal</h3><div id="sairTx">Digite a senha de saída do gestor ou de um auxiliar liberado.</div>
  <input type="password" id="sairSn" autocomplete="off" maxlength="40"><div id="sairMsg" style="min-height:1.3em;color:#a12"></div>
@@ -480,7 +485,7 @@
   function errou() { try { var b = JSON.parse(localStorage.getItem('almox_sairerr') || '{}'); if (Date.now() - (b.em || 0) > 600000) b = { n: 0 }; b.n = (b.n || 0) + 1; b.em = Date.now(); localStorage.setItem('almox_sairerr', JSON.stringify(b)); } catch (e) {} }
   function conferirLocal(senha) {
     var ss = (O.pac && O.pac.senhas) || [];
-    if (!ss.length) return Promise.resolve({ ok: false, msg: 'Sem internet e sem senhas guardadas neste computador.' });
+    if (!ss.length) return Promise.resolve({ ok: false, msg: O.pac ? 'Nenhuma senha de saída cadastrada. O gestor cadastra no ADMOPER GESTÃO › 🏪 › Senha para sair do terminal.' : 'Sem internet e sem senhas guardadas neste computador.' });
     return Promise.all(ss.map(function (x) { return hashSenha(x.s, senha).then(function (h) { return h === x.h ? x : null; }); })).then(function (r) {
       var x = r.filter(Boolean)[0]; if (!x) return { ok: false, msg: 'Senha não confere.' };
       var a = (O.pac.aut || []).filter(function (y) { return y.id === x.milId; })[0];
@@ -493,7 +498,7 @@
       setTimeout(function () { if (SAI.pend[id]) { delete SAI.pend[id]; res(null); } }, 8000); });
   }
   function liberar(nome) {
-    SAI.livre = true; M.tela = ''; if (M.on) acordar('tela'); oe('sairMd').style.display = 'none';
+    SAI.livre = true; M.tela = ''; if (M.on) acordar('tela'); oe('sairMd').style.display = 'none'; try { checarCheia(); } catch (e) {}
     try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
     try { window.close(); } catch (e) {}
     setTimeout(function () {
@@ -515,6 +520,18 @@
     if (C.src && O.viuOla && !O.on) conferirServidor(sn).then(function (r) { if (r) fim(r); else conferirLocal(sn).then(fim); });
     else conferirLocal(sn).then(fim);
   };
+
+  /* ===== v1.8: sempre em tela cheia =====
+     Fora da tela cheia, uma tela de bloqueio cobre o terminal até voltar à tela cheia (um toque) ou digitar a senha de saída.
+     Ao tentar fechar a janela, o navegador pergunta se quer sair. A página não consegue bloquear Esc, Alt+F4 nem as teclas
+     do Windows: a trava completa é o quiosque (Acesso Atribuído) do Windows. */
+  function emCheia() { return !!(document.fullscreenElement || document.webkitFullscreenElement) || (screen.width > 0 && screen.width - window.innerWidth < 4 && screen.height - window.innerHeight < 4); }
+  function checarCheia() { var t = oe('trava'); if (!t) return; t.style.display = (!SAI.livre && !emCheia()) ? 'flex' : 'none'; }
+  document.addEventListener('fullscreenchange', checarCheia); window.addEventListener('resize', checarCheia); setInterval(checarCheia, 2000); setTimeout(checarCheia, 800);
+  oe('travaVolta').onclick = function () { var el = document.documentElement, f = el.requestFullscreen || el.webkitRequestFullscreen; try { var p = f && f.call(el); if (p && p.then) p.then(checarCheia, checarCheia); } catch (e) {} setTimeout(checarCheia, 600); };
+  oe('travaSair').onclick = function () { oe('sairBt').click(); };
+  window.addEventListener('beforeunload', function (e) { if (SAI.livre) return; e.preventDefault(); e.returnValue = ''; return ''; });
+  window.ALMK_TRAVA = function () { return oe('trava').style.display === 'flex'; };
   window.ALMK_LIVRE = function () { return SAI.livre; };
   window.ALMK_OFF = { mostrar: mostrarOff, esconder: esconderOff, estado: function () { return { on: O.on, fila: O.fila.slice(), pac: !!O.pac, tela: O.tela, ses: !!O.ses }; } };
   /* quando mostrar o modo sem internet */
