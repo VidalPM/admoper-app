@@ -70,7 +70,7 @@
 <body>
 <div id="abre"><div class="tit">TERMINAL ADMOPER ALMOXARIFADO</div><div class="sub">1CIA PMA</div><div class="sp" id="sp"></div><div id="msg">Abrindo o terminal do almoxarifado…</div><button id="tentar" style="display:none">Tentar de novo</button></div>
 <iframe id="app" title="Terminal ADMOPER Almoxarifado 1CIA PMA" allow="camera; fullscreen; clipboard-read; clipboard-write"></iframe>
-<div id="off"><div class="oT"><div class="oQ" id="oQ"></div><div class="oM">TERMINAL ADMOPER ALMOXARIFADO<small>1CIA PMA</small><span id="oH"></span></div><button type="button" class="dg" id="oSair" style="visibility:hidden">⏏ Sair</button></div><div class="oA" id="oA"></div><div class="oC" id="oC"></div><div class="oR"><b>TERMINAL ADMOPER ALMOXARIFADO 1CIA PMA v1.6 (sem internet)</b><br>Extensão do ADMOPER GESTÃO<br>Sargento Vidal - Gestão TIC 1ª Cia PMA</div></div>
+<div id="off"><div class="oT"><div class="oQ" id="oQ"></div><div class="oM">TERMINAL ADMOPER ALMOXARIFADO<small>1CIA PMA</small><span id="oH"></span></div><button type="button" class="dg" id="oSair" style="visibility:hidden">⏏ Sair</button></div><div class="oA" id="oA"></div><div class="oC" id="oC"></div><div class="oR"><b>TERMINAL ADMOPER ALMOXARIFADO 1CIA PMA v1.7 (sem internet)</b><br>Extensão do ADMOPER GESTÃO<br>Sargento Vidal - Gestão TIC 1ª Cia PMA</div></div>
 <button type="button" id="sairBt" title="Sair do terminal (pede senha)">⏻</button>
 <div id="sairMd"><div class="bx"><h3>Sair do terminal</h3><div id="sairTx">Digite a senha de saída do gestor ou de um auxiliar liberado.</div>
  <input type="password" id="sairSn" autocomplete="off" maxlength="40"><div id="sairMsg" style="min-height:1.3em;color:#a12"></div>
@@ -407,7 +407,7 @@
     if (!podeEnt()) { oe('oC').innerHTML = '<div class="bx">A entrega de material não está liberada para o seu acesso.</div>'; return; }
     inat(); var p = O.pac;
     oe('oC').innerHTML = '<div class="bar"><h2>🚚 Entrega</h2>' + (podeRet() ? '<button type="button" class="sw" id="oSwR">📦 Ir para Retirar material</button>' : '') + '</div>'
-      + '<label>Posto/pelotão</label><select id="oPel"><option value="">Todos</option>' + (p.pelotoes || []).map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.nome) + '</option>'; }).join('') + '</select><div class="lst" id="oTer"></div><div id="oVer"></div>';
+      + '<p style="color:#a9bbad;font-size:13px;margin:0 0 8px">Sem internet, só os termos já emitidos. O termo manual e o cadastro de material precisam de internet.</p><label>Posto/pelotão</label><select id="oPel"><option value="">Todos</option>' + (p.pelotoes || []).map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.nome) + '</option>'; }).join('') + '</select><div class="lst" id="oTer"></div><div id="oVer"></div>';
     if (oe('oSwR')) oe('oSwR').onclick = oRet;
     var termos = function () { var pel = oe('oPel').value, ts = (p.termos || []).filter(function (t) { return !pel || t.pelotaoId === pel; });
       oe('oTer').innerHTML = ts.map(function (t) { return '<button type="button" class="it" data-t="' + esc(t.id) + '">Termo nº ' + esc(t.numero) + '<small>' + esc(t.destino || t.posto || '') + (t.militar ? ' · ' + esc(t.militar) : '') + '</small></button>'; }).join('') || '<p style="color:#a9bbad">Nenhum termo para entregar.</p>';
