@@ -78,9 +78,9 @@
  <button type="button" id="travaVolta" style="background:#c9a227;color:#14281d">⛶ Voltar à tela cheia</button>
  <button type="button" id="travaSair" style="background:rgba(255,255,255,.12);color:#fff;font-size:14px">⏻ Sair do terminal (pede senha)</button></div>
 <button type="button" id="sairBt" title="Sair do terminal (pede senha)">⏻</button>
-<div id="sairMd"><div class="bx"><h3>Sair do terminal</h3><div id="sairTx">Digite a senha de saída do gestor ou de um auxiliar liberado.</div>
+<div id="sairMd"><div class="bx"><h3 id="sairH">Senha do gestor</h3><div id="sairTx">Digite a senha de saída do gestor ou de um auxiliar liberado.</div>
  <input type="password" id="sairSn" autocomplete="off" maxlength="40"><div id="sairMsg" style="min-height:1.3em;color:#a12"></div>
- <button type="button" id="sairOk" style="background:#0b5d2a;color:#fff">Sair</button><button type="button" id="sairGrv" style="background:#c9a227;color:#14281d">🎙️ Gravar voz</button><button type="button" id="sairNo" style="background:#ddd">Cancelar</button></div></div>
+ <button type="button" id="sairOk" style="background:#0b5d2a;color:#fff">Continuar</button><button type="button" id="sairGrv" style="background:#c9a227;color:#14281d;display:none">🎙️ Gravar voz</button><button type="button" id="sairNo" style="background:#ddd">Cancelar</button></div></div>
 <div id="grv" style="position:fixed;inset:0;z-index:11;background:#0d1f15;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;font-family:Arial,sans-serif;padding:24px;box-sizing:border-box;text-align:center"><div style="font-size:15px;color:#c9a227;letter-spacing:1px">🎙️ GRAVAR A VOZ DO TERMINAL <span id="grvN"></span></div><div id="grvTx" style="font-size:clamp(28px,4.6vw,58px);line-height:1.25;max-width:1100px;margin:28px 0 18px;font-weight:bold"></div><div id="grvSt" style="font-size:22px;min-height:1.4em;margin-bottom:22px"></div><div id="grvBt" style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center"></div><div style="margin-top:22px;font-size:14px;color:#a9bbad;max-width:900px">Depois do bipe, leia em voz alta só o texto em branco. A gravação para sozinha quando você fica em silêncio. As gravações ficam guardadas neste computador.</div></div>
 <div id="lembra" role="alert"></div>
 <div id="desc"><div class="dx" id="descX"><div class="dh" id="descH">--:--</div><div class="dt">TERMINAL ADMOPER ALMOXARIFADO · aproxime-se ou toque na tela</div></div></div>
@@ -543,28 +543,31 @@
       oe('sairNo').style.display = 'none'; oe('sairMsg').textContent = ''; oe('sairMd').style.display = 'flex';
     }, 400);
   }
-  oe('sairBt').onclick = function () { if (SAI.livre) return; oe('sairMsg').textContent = ''; oe('sairSn').value = ''; oe('sairMd').style.display = 'flex'; setTimeout(function () { oe('sairSn').focus(); }, 50); };
-  oe('sairNo').onclick = function () { oe('sairMd').style.display = 'none'; };
+  var SAI_TX = 'Digite a senha de saída do gestor ou de um auxiliar liberado.';
+  function sairReset() { oe('sairH').textContent = 'Senha do gestor'; oe('sairTx').textContent = SAI_TX; oe('sairSn').style.display = ''; oe('sairSn').value = '';
+    oe('sairMsg').textContent = ''; oe('sairOk').textContent = 'Continuar'; oe('sairOk').onclick = sairConferir; oe('sairOk').disabled = false;
+    oe('sairGrv').style.display = 'none'; oe('sairNo').textContent = 'Cancelar'; oe('sairNo').style.display = ''; }
+  oe('sairBt').onclick = function () { if (SAI.livre) return; sairReset(); oe('sairMd').style.display = 'flex'; setTimeout(function () { oe('sairSn').focus(); }, 50); };
+  oe('sairNo').onclick = function () { oe('sairMd').style.display = 'none'; sairReset(); };
   oe('sairSn').onkeydown = function (e) { if (e.key === 'Enter') oe('sairOk').click(); };
-  oe('sairOk').onclick = function () {
+  function sairConferir() {
     if (SAI.livre) return; var sn = String(oe('sairSn').value || '');
     if (bloqueio()) { oe('sairMsg').textContent = 'Muitas tentativas erradas. Espere 10 minutos.'; return; }
     if (!sn) { oe('sairMsg').textContent = 'Digite a senha.'; return; }
     oe('sairMsg').textContent = 'Conferindo…'; oe('sairOk').disabled = true;
     var fim = function (r) { oe('sairOk').disabled = false; oe('sairSn').value = '';
-      if (r && r.ok) { try { localStorage.removeItem('almox_sairerr'); } catch (e) {} liberar(r.nome); } else { errou(); oe('sairMsg').textContent = (r && r.msg) || 'Senha não confere.'; } };
+      if (r && r.ok) { try { localStorage.removeItem('almox_sairerr'); } catch (e) {} sairMenu(r.nome); } else { errou(); oe('sairMsg').textContent = (r && r.msg) || 'Senha não confere.'; } };
     conferirSenha(sn, fim);
-  };
+  }
+  oe('sairOk').onclick = sairConferir;
+  /* v1.9: depois da senha, escolhe: sair do terminal ou gravar a voz (nada fecha sozinho) */
+  function sairMenu(nome) {
+    oe('sairH').textContent = '✅ Senha conferida'; oe('sairTx').textContent = (nome ? nome + ', o' : 'O') + ' que deseja fazer?'; oe('sairSn').style.display = 'none'; oe('sairMsg').textContent = '';
+    oe('sairOk').textContent = '⏻ Sair do terminal'; oe('sairOk').onclick = function () { liberar(nome); };
+    oe('sairGrv').style.display = ''; oe('sairNo').textContent = 'Voltar ao terminal';
+  }
   function conferirSenha(sn, fim) { if (C.src && O.viuOla && !O.on) conferirServidor(sn).then(function (r) { if (r) fim(r); else conferirLocal(sn).then(fim); }); else conferirLocal(sn).then(fim); }
-  oe('sairGrv').onclick = function () {
-    if (SAI.livre) return; var sn = String(oe('sairSn').value || '');
-    if (bloqueio()) { oe('sairMsg').textContent = 'Muitas tentativas erradas. Espere 10 minutos.'; return; }
-    if (!sn) { oe('sairMsg').textContent = 'Digite a senha para gravar a voz.'; return; }
-    oe('sairMsg').textContent = 'Conferindo…';
-    conferirSenha(sn, function (r) { oe('sairSn').value = '';
-      if (r && r.ok) { try { localStorage.removeItem('almox_sairerr'); } catch (e) {} oe('sairMd').style.display = 'none'; oe('sairMsg').textContent = ''; grvAbrir(); }
-      else { errou(); oe('sairMsg').textContent = (r && r.msg) || 'Senha não confere.'; } });
-  };
+  oe('sairGrv').onclick = function () { oe('sairMd').style.display = 'none'; sairReset(); grvAbrir(); };
 
   /* ===== v1.8d: gravar a voz do terminal (teleprompter) =====
      Mostra cada frase em letras grandes; depois do bipe grava, para no silêncio e guarda neste computador (IndexedDB).
