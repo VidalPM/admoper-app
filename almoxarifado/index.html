@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TERMINAL ADMOPER ALMOXARIFADO — 1CIA PMA</title>
+<meta name="application-name" content="TERMINAL ADMOPER ALMOXARIFADO 1CIA PMA">
+<meta name="description" content="Terminal do almoxarifado da 1ª Cia PMA, extensão do ADMOPER GESTÃO">
 <meta name="theme-color" content="#14281d">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="../icons/favicon-48.png">
@@ -17,7 +19,7 @@
   #abre .sp{width:38px;height:38px;border:4px solid #c9a22755;border-top-color:#c9a227;border-radius:50%;animation:g 1s linear infinite}
   @keyframes g{to{transform:rotate(360deg)}}
   #abre button{background:#c9a227;color:#14281d;border:0;border-radius:8px;padding:12px 20px;font-weight:bold;font-size:16px;cursor:pointer}
-  /* v1.2: instalar como app e tela cheia */
+  /* v1.3: instalar como app e tela cheia */
   .flut{position:fixed;right:14px;bottom:14px;z-index:5;display:none;gap:8px;align-items:center}
   .flut button{border:0;border-radius:22px;padding:10px 16px;font:bold 14px Arial,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.4)}
   #instalar{background:#c9a227;color:#14281d}
@@ -36,7 +38,7 @@
  <b>Edge:</b> menu … › Aplicativos › <b>Instalar este site como aplicativo</b>.</p>
  <p>Depois de instalado, o terminal ganha ícone na área de trabalho e no menu Iniciar, e abre sem a barra do navegador.</p>
  <button type="button" id="ajudaOk" style="background:#0b5d2a;color:#fff;border:0;border-radius:8px;padding:10px 16px;font-weight:bold">Entendi</button></div></div>
-<!-- Usa o mesmo link do Web App da casca do ADMOPER (../config.js). -->
+<!-- Usa o mesmo link do Web App do ADMOPER GESTÃO (../config.js). -->
 <script src="../config.js"></script>
 <script>
 (function () {
@@ -60,7 +62,7 @@
   setInterval(function () { var d = new Date(); if (d.getHours() === 4 && d.getMinutes() < 4) location.reload(); }, 240000);
   carregar();
 
-  /* ===== v1.2: instalar como app (Chrome/Edge) e tela cheia ===== */
+  /* ===== v1.3: instalar como app (Chrome/Edge) e tela cheia ===== */
   var flut = document.getElementById('flut'), bInst = document.getElementById('instalar'), bCheia = document.getElementById('cheia'), ajuda = document.getElementById('ajuda'), pedido = null;
   function instalado() { try { return matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true; } catch (e) { return false; } }
   function cheiaAgora() { return !!(document.fullscreenElement || document.webkitFullscreenElement) || (screen.height - innerHeight < 4 && screen.width - innerWidth < 4); }

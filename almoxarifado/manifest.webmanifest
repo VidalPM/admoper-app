@@ -1,7 +1,7 @@
 {
   "name": "TERMINAL ADMOPER ALMOXARIFADO - 1CIA PMA",
-  "short_name": "Almox ADMOPER",
-  "description": "Terminal do almoxarifado da 1ª Cia PMA (ADMOPER GESTÃO): retirada de consumo e entrega de material.",
+  "short_name": "Almox ADMOPER GESTÃO",
+  "description": "Terminal do almoxarifado da 1ª Cia PMA, extensão do ADMOPER GESTÃO: retirada de consumo e entrega de material.",
   "lang": "pt-BR",
   "id": "./",
   "start_url": "./index.html",
