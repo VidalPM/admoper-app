@@ -549,7 +549,7 @@
     oe('sairGrv').style.display = 'none'; oe('sairNo').textContent = 'Cancelar'; oe('sairNo').style.display = ''; }
   oe('sairBt').onclick = function () { if (SAI.livre) return; calar(); if (M.tela === 'inicio') { SAI.tela = 'inicio'; M.tela = 'senha'; movDesligar(); } sairReset(); oe('sairMd').style.display = 'flex'; setTimeout(function () { oe('sairSn').focus(); }, 50); };
   function sairVolta() { if (M.tela === 'senha') { M.tela = SAI.tela || 'inicio'; M.ult = Date.now(); } SAI.tela = ''; }
-  oe('sairNo').onclick = function () { oe('sairMd').style.display = 'none'; sairReset(); sairVolta(); };
+  oe('sairNo').onclick = function () { SAI.sn = ''; oe('sairMd').style.display = 'none'; sairReset(); sairVolta(); };
   oe('sairSn').onkeydown = function (e) { if (e.key === 'Enter') oe('sairOk').click(); };
   function sairConferir() {
     if (SAI.livre) return; var sn = String(oe('sairSn').value || '');
@@ -557,7 +557,7 @@
     if (!sn) { oe('sairMsg').textContent = 'Digite a senha.'; return; }
     oe('sairMsg').textContent = 'Conferindo…'; oe('sairOk').disabled = true;
     var fim = function (r) { oe('sairOk').disabled = false; oe('sairSn').value = '';
-      if (r && r.ok) { try { localStorage.removeItem('almox_sairerr'); } catch (e) {} sairMenu(r.nome); } else { errou(); oe('sairMsg').textContent = (r && r.msg) || 'Senha não confere.'; } };
+      if (r && r.ok) { try { localStorage.removeItem('almox_sairerr'); } catch (e) {} SAI.sn = sn; sairMenu(r.nome); } else { errou(); oe('sairMsg').textContent = (r && r.msg) || 'Senha não confere.'; } };
     conferirSenha(sn, fim);
   }
   oe('sairOk').onclick = sairConferir;
@@ -643,8 +643,12 @@
         rec.onstop = function () { clearInterval(GRV.tm); GRV.rec = null;
           var b = new Blob(ped, { type: rec.mimeType || 'audio/webm' });
           if (!b.size || pico < 0.004) return grvMostra('🤔 Não chegou som do microfone escolhido. Veja se a barra verde mexe quando você fala; se não mexer, escolha outro microfone na lista.');
-          gPut('voz:' + it.k, b).then(function (ok) { if (!ok) return grvMostra('⚠️ Não consegui guardar a gravação neste computador.');
-            grvMostra(falou ? '✅ Gravado. Ouvindo…' : '✅ Gravado, mas o som ficou baixo. Ouça; se estiver ruim, fale mais perto e regrave.'); tocarBlobs([b]); }); };
+          gPut('voz:' + it.k, b).then(function (ok) { if (!ok) return grvMostra('⚠️ Não consegui guardar a gravação neste aparelho.');
+            vozMeta().then(function (m) { m[it.k] = { em: Date.now(), srv: 0 }; return gPut('vozMeta', m); });
+            var aviso = falou ? '✅ Gravado. Ouvindo…' : '✅ Gravado, mas o som ficou baixo. Ouça; se estiver ruim, fale mais perto e regrave.';
+            grvMostra(aviso + ' Enviando ao servidor…'); tocarBlobs([b]);
+            vozEnviar(it.k, b, GRV.senha).then(function (r) { if (GRV.lista[GRV.i] !== it || GRV.rec) return;
+              grvMostra(aviso + (r && r.ok ? ' Enviado ao servidor: os outros terminais vão tocar.' : ' ⚠️ Ficou só neste aparelho (' + ((r && r.msg) || 'erro') + '). Abra o modo de gravação de novo com internet para enviar.')); }); }); };
         rec.start(); oe('grvSt').innerHTML = '🔴 Gravando… leia agora';
         GRV.tm = setInterval(function () {
           var q = GRV.nivel || 0, t = Date.now() - ini; if (q > pico) pico = q;
@@ -663,9 +667,49 @@
   function falarGravado(ks, txt, limpar) {
     Promise.all(ks.map(vozBlob)).then(function (bs) { if (bs.every(Boolean)) { try { if (limpar) speechSynthesis.cancel(); } catch (e) {} tocarBlobs(bs); } else dizer(txt, limpar); }).catch(function () { dizer(txt, limpar); });
   }
+  /* ===== v1.9: gravações no servidor (pela tela do terminal, que fala com o Apps Script) ===== */
+  var SRV = { n: 0, pend: {} };
+  function srv(fn, args, ms) { return new Promise(function (res) { if (!C.src || !O.viuOla || O.on) return res({ ok: false, msg: 'sem servidor' });
+    var id = 's' + (++SRV.n); SRV.pend[id] = res; env({ almk: 'srv', id: id, fn: fn, args: args });
+    setTimeout(function () { if (SRV.pend[id]) { delete SRV.pend[id]; res({ ok: false, msg: 'o servidor não respondeu' }); } }, ms || 60000); }); }
+  function vozMeta() { return PRONTO.then(function () { return gGet('vozMeta'); }).then(function (m) { return m && typeof m === 'object' ? m : {}; }); }
+  function blob64(b) { return new Promise(function (res) { var fr = new FileReader(); fr.onload = function () { res(String(fr.result || '').split(',')[1] || ''); }; fr.onerror = function () { res(''); }; fr.readAsDataURL(b); }); }
+  function vozEnviar(k, b, senha) {
+    if (!senha) return Promise.resolve({ ok: false, msg: 'sem senha' });
+    return blob64(b).then(function (b64) { return b64 ? srv('almkVozSalvar', [senha, k, b.type || 'audio/webm', b64], 90000) : { ok: false, msg: 'áudio vazio' }; })
+      .then(function (r) { if (r && r.ok) return vozMeta().then(function (m) { m[k] = { em: r.em, srv: r.em }; return gPut('vozMeta', m); }).then(function () { return r; }); return r || { ok: false }; });
+  }
+  /* baixa do servidor as gravações novas (ao conectar e a cada 10 minutos) */
+  function vozBaixar() {
+    if (VOZ.baixando) return; VOZ.baixando = true;
+    srv('almkVozLista', [], 30000).then(function (r) {
+      if (!r || !r.ok || !r.lista) return;
+      return vozMeta().then(function (m) {
+        var ks = Object.keys(r.lista).filter(function (k) { return !(m[k] && m[k].srv >= r.lista[k]); });
+        var um = function (i) { if (i >= ks.length) return gPut('vozMeta', m);
+          return srv('almkVozObter', [ks[i]], 60000).then(function (o) {
+            if (!o || !o.ok || !o.b64) return;
+            var bin = atob(o.b64), u8 = new Uint8Array(bin.length); for (var j = 0; j < bin.length; j++) u8[j] = bin.charCodeAt(j);
+            return gPut('voz:' + ks[i], new Blob([u8], { type: o.mime || 'audio/webm' })).then(function () { m[ks[i]] = { em: o.em, srv: o.em }; });
+          }).then(function () { return um(i + 1); }); };
+        return um(0);
+      });
+    }).then(function () { VOZ.baixando = false; }, function () { VOZ.baixando = false; });
+  }
+  setInterval(vozBaixar, 600000);
+  /* no modo de gravação, manda ao servidor o que foi gravado só neste aparelho */
+  function vozSubirLocais(senha) {
+    if (!senha || !IDB) return Promise.resolve(0);
+    return vozMeta().then(function (m) {
+      var ks = grvItens().map(function (x) { return x.k; }), n = 0;
+      var um = function (i) { if (i >= ks.length) return n; var k = ks[i]; if (m[k] && m[k].srv) return um(i + 1);
+        return gGet('voz:' + k).then(function (b) { if (!b) return; return vozEnviar(k, b, senha).then(function (r) { if (r && r.ok) n++; }); }).then(function () { return um(i + 1); }); };
+      return um(0);
+    });
+  }
   function calar() { try { speechSynthesis.cancel(); } catch (e) {} try { if (AUD) { AUD.pause(); AUD = null; } } catch (e) {} clearTimeout(VOZ.tl); }
   function grvAbrir() {
-    calar(); GRV.lista = grvItens(); GRV.i = 0; GRV.prev = M.tela; M.tela = 'gravar'; movDesligar(); if (M.on) acordar('tela');
+    calar(); GRV.senha = SAI.sn || ''; SAI.sn = ''; GRV.lista = grvItens(); GRV.i = 0; GRV.prev = M.tela; M.tela = 'gravar'; movDesligar(); if (M.on) acordar('tela');
     oe('grv').style.display = 'flex';
     oe('grvBt').onclick = function (e) { var a = e.target && e.target.getAttribute && e.target.getAttribute('data-a'); if (!a || GRV.rec) return;
       if (a === 'rec') grvGravar(); else if (a === 'ouv') vozBlob(GRV.lista[GRV.i].k).then(function (b) { if (b) tocarBlobs([b]); });
@@ -674,11 +718,12 @@
       else if (a === 'fim') grvFechar(); };
     grvMostra(GRV.lista.length > 6 ? '' : 'A lista de militares ainda não chegou do servidor. Grave as frases e abra de novo daqui a pouco para os nomes.');
     if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) grvMic().catch(function (e) { grvMicErro(e); });
+    vozSubirLocais(GRV.senha).then(function (n) { if (n && oe('grv').style.display !== 'none' && !GRV.rec) grvMostra('☁️ ' + n + ' gravaç' + (n > 1 ? 'ões feitas' : 'ão feita') + ' neste aparelho ' + (n > 1 ? 'foram enviadas' : 'foi enviada') + ' ao servidor.'); });
   }
   function grvFechar() { try { if (GRV.rec) GRV.rec.stop(); } catch (e) {} clearInterval(GRV.tm); clearInterval(GRV.tmed);
     try { if (GRV.st) GRV.st.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} GRV.st = null;
-    oe('grv').style.display = 'none'; M.tela = GRV.prev || 'inicio'; M.ult = Date.now(); }
-  window.ALMK_GRAVAR = { abrir: grvAbrir, fechar: grvFechar, itens: grvItens, galeria: function (l) { preparaGaleria(l); } };
+    oe('grv').style.display = 'none'; M.tela = GRV.prev || 'inicio'; M.ult = Date.now(); GRV.senha = ''; }
+  window.ALMK_GRAVAR = { abrir: grvAbrir, fechar: grvFechar, itens: grvItens, galeria: function (l) { preparaGaleria(l); }, enviar: vozEnviar, baixar: vozBaixar, blob: vozBlob };
 
   /* ===== v1.8: sempre em tela cheia =====
      Fora da tela cheia, uma tela de bloqueio cobre o terminal até voltar à tela cheia (um toque) ou digitar a senha de saída.
@@ -702,12 +747,13 @@
   }, 3000);
   window.addEventListener('message', function (e) {
     var d = e.data; if (!ORIG.test(e.origin) || !d || typeof d !== 'object' || !dentro(e.source)) return;
-    if (d.almk === 'ola') { C.src = e.source; C.org = e.origin; env({ almk: 'casca', v: '1.5' }); O.viuOla = true; esconderOff(); setTimeout(mandarFila, 800); return; }
+    if (d.almk === 'ola') { C.src = e.source; C.org = e.origin; env({ almk: 'casca', v: '1.5' }); O.viuOla = true; esconderOff(); setTimeout(mandarFila, 800); setTimeout(vozBaixar, 4000); return; }
     if (e.source !== C.src) return;
     if (d.almk === 'estado') { if (O.on) return; M.tela = String(d.tela || ''); M.ult = Date.now(); if (M.tela !== 'inicio' && M.on) acordar('tela'); return; }
     if (d.almk === 'atividade') { M.ult = Date.now(); return; }
     if (d.almk === 'pacote' && d.p && d.p.ok && d.p.sal) { O.pac = d.p; gPut('pacote', d.p); return; }
     if (d.almk === 'filaOk') { filaOk(d.r); return; }
+    if (d.almk === 'srvRes' && SRV.pend[d.id]) { var fs = SRV.pend[d.id]; delete SRV.pend[d.id]; fs(d.r || { ok: false }); return; }
     if (d.almk === 'senhaOk' && SAI.pend[d.id]) { var f = SAI.pend[d.id]; delete SAI.pend[d.id]; f(d.r || { ok: false }); return; }
     if (d.almk === 'camLigar') { if (M.on) acordar('tela'); ligar(); movDesligar(); }
     else if (d.almk === 'galeria') preparaGaleria(d.lista);
