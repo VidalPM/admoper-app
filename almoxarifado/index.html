@@ -627,7 +627,7 @@
     vozBlob(it.k).then(function (b) {
       oe('grvSt').textContent = msg || (b ? '✅ Já gravado. Pode ouvir, regravar ou ir para o próximo.' : 'Ainda não gravado.');
       var bt = [['◀ Anterior', 'ant'], [b ? '🔁 Regravar' : '🔴 Gravar', 'rec']];
-      if (b) bt.push(['▶ Ouvir', 'ouv']); bt.push(['Próximo ▶', 'prox'], ['✖ Fechar', 'fim']);
+      if (b) bt.push(['▶ Ouvir', 'ouv']); bt.push(['Próximo ▶', 'prox'], ['☁️ Carregar gravações no Drive', 'nuv'], ['✖ Fechar', 'fim']);
       oe('grvBt').innerHTML = bt.map(function (x) { return '<button type="button" data-a="' + x[1] + '" style="font-size:20px;padding:14px 22px;border:0;border-radius:10px;font-weight:bold;cursor:pointer;background:' + (x[1] === 'rec' ? '#c9a227;color:#14281d' : x[1] === 'fim' ? '#5a2020;color:#fff' : '#1f4a30;color:#fff') + '">' + x[0] + '</button>'; }).join('');
     });
   }
@@ -699,27 +699,33 @@
   setInterval(vozBaixar, 600000);
   /* no modo de gravação, manda ao servidor o que foi gravado só neste aparelho */
   function nuvem(t) { var e = oe('grvNuvem'); if (e) e.textContent = t; }
+  /* envia ao servidor as gravações deste aparelho que ainda não estão lá (automático ao abrir e pelo botão) */
   function vozSubirLocais(senha) {
+    if (GRV.subindo) return Promise.resolve(0);
     if (!senha) { nuvem('⚠️ Sem a senha não dá para enviar ao servidor. Feche e abra o Gravar voz de novo pelo ⏻.'); return Promise.resolve(0); }
     if (!IDB) { nuvem('⚠️ Este navegador não guarda gravações.'); return Promise.resolve(0); }
-    if (!C.src || !O.viuOla || O.on) { nuvem('⚠️ Sem conexão com o servidor agora: as gravações ficam neste aparelho e sobem quando abrir o Gravar voz com internet.'); return Promise.resolve(0); }
-    nuvem('☁️ Conferindo as gravações no servidor…');
-    /* espera a lista de militares chegar do servidor (senão só as frases fixas entram no envio) */
+    if (!C.src || !O.viuOla || O.on) { nuvem('⚠️ Sem conexão com o servidor agora: as gravações ficam neste aparelho. Tente de novo com internet.'); return Promise.resolve(0); }
+    GRV.subindo = true; nuvem('☁️ Conferindo as gravações no servidor…');
     var esperaLista = new Promise(function (res) { var t = 0; (function v() { if ((C.galLista && C.galLista.length) || t++ > 40) return res(); setTimeout(v, 250); })(); });
-    return esperaLista.then(vozMeta).then(function (m) {
-      var ks = grvItens().map(function (x) { return x.k; }), pend = [], n = 0, erro = '';
-      var olha = function (i) { if (i >= ks.length) return Promise.resolve(); var k = ks[i]; if (m[k] && m[k].srv) return olha(i + 1);
+    var ks = [], pend = [], n = 0, erro = '';
+    return esperaLista.then(function () { ks = grvItens().map(function (x) { return x.k; }); return Promise.all([vozMeta(), srv('almkVozLista', [], 30000)]); }).then(function (rr) {
+      var m = rr[0], lista = rr[1] && rr[1].ok && rr[1].lista ? rr[1].lista : null;
+      var olha = function (i) { if (i >= ks.length) return Promise.resolve(); var k = ks[i];
+        var noSrv = lista ? !!lista[k] && !(m[k] && !m[k].srv && m[k].em > lista[k]) : !!(m[k] && m[k].srv);
+        if (noSrv) return olha(i + 1);
         return gGet('voz:' + k).then(function (b) { if (b) pend.push([k, b]); return olha(i + 1); }); };
-      return olha(0).then(function () {
-        var um = function (i) { if (i >= pend.length) return n;
-          nuvem('☁️ Enviando ao servidor as gravações feitas neste aparelho: ' + (i + 1) + ' de ' + pend.length + '…');
-          return vozEnviar(pend[i][0], pend[i][1], senha).then(function (r) { if (r && r.ok) n++; else erro = (r && r.msg) || 'erro'; return um(i + 1); }); };
-        return um(0);
-      }).then(function (n) {
-        return srv('almkVozLista', [], 30000).then(function (r) { var q = r && r.ok && r.lista ? Object.keys(r.lista).length : null;
-          nuvem((pend.length ? '☁️ ' + n + ' de ' + pend.length + ' gravações deste aparelho enviadas' + (erro ? ' (falhou: ' + erro + ')' : '') + '. ' : '') + (q == null ? '' : '☁️ No servidor: ' + q + ' de ' + ks.length + ' frases gravadas.')); return n; });
-      });
-    });
+      return olha(0);
+    }).then(function () {
+      if (!pend.length) return 0;
+      var um = function (i) { if (i >= pend.length) return n;
+        nuvem('☁️ Enviando ao Drive as gravações deste aparelho: ' + (i + 1) + ' de ' + pend.length + '… (deixe esta tela aberta)');
+        return vozEnviar(pend[i][0], pend[i][1], senha).then(function (r) { if (r && r.ok) n++; else erro = (r && r.msg) || 'erro'; return um(i + 1); }); };
+      return um(0);
+    }).then(function () {
+      return srv('almkVozLista', [], 30000).then(function (r) { var q = r && r.ok && r.lista ? Object.keys(r.lista).length : null;
+        nuvem((pend.length ? '☁️ ' + n + ' de ' + pend.length + ' gravações deste aparelho enviadas ao Drive' + (erro ? ' (falhou: ' + erro + ')' : '') + '. ' : '☁️ Nada novo para enviar deste aparelho. ') + (q == null ? '' : 'No Drive: ' + q + ' de ' + ks.length + ' frases gravadas.'));
+        GRV.subindo = false; return n; });
+    }, function () { GRV.subindo = false; nuvem('⚠️ O envio parou. Toque em ☁️ Carregar gravações no Drive para tentar de novo.'); return n; });
   }
   function calar() { try { speechSynthesis.cancel(); } catch (e) {} try { if (AUD) { AUD.pause(); AUD = null; } } catch (e) {} clearTimeout(VOZ.tl); }
   function grvAbrir() {
@@ -729,6 +735,7 @@
       if (a === 'rec') grvGravar(); else if (a === 'ouv') vozBlob(GRV.lista[GRV.i].k).then(function (b) { if (b) tocarBlobs([b]); });
       else if (a === 'ant') { if (GRV.i > 0) GRV.i--; grvMostra(); }
       else if (a === 'prox') { if (GRV.i < GRV.lista.length - 1) { GRV.i++; grvMostra(); vozBlob(GRV.lista[GRV.i].k).then(function (b) { if (!b) setTimeout(grvGravar, 1200); }); } else grvMostra('🎉 Fim da lista. Toque em Fechar.'); }
+      else if (a === 'nuv') { if (GRV.subindo) nuvem('☁️ Já estou enviando… deixe esta tela aberta.'); else vozSubirLocais(GRV.senha); }
       else if (a === 'fim') grvFechar(); };
     grvMostra(GRV.lista.length > 6 ? '' : 'A lista de militares ainda não chegou do servidor. Grave as frases e abra de novo daqui a pouco para os nomes.');
     if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) grvMic().catch(function (e) { grvMicErro(e); });
