@@ -85,5 +85,99 @@
   setTimeout(mostrar, 1500);
 })();
 </script>
+<script>
+/* ===== v1.4: câmera do terminal aqui na página de cima =====
+   O Apps Script não deixa a câmera funcionar dentro dele. Esta página liga a câmera, manda a imagem para o círculo
+   da tela de entrada e compara o rosto com a foto do cadastro. Nenhuma imagem é gravada nem sai deste computador. */
+(function () {
+  var FA_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.js', FA_MOD = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/model';
+  var ORIG = /^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/i, fr = document.getElementById('app');
+  var C = { src: null, org: '', stream: null, on: false, mod: false, carr: false, desc: null, em: 0, tq: null, tf: null, tr: null, ocup: false, fotos: {}, ult: '' };
+  var v = document.createElement('video'); v.muted = true; v.autoplay = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
+  v.style.cssText = 'position:fixed;left:-20px;top:-20px;width:2px;height:2px;opacity:0;pointer-events:none'; document.body.appendChild(v);
+  var cv = document.createElement('canvas'); cv.width = cv.height = 220; var cx = cv.getContext && cv.getContext('2d');
+  function dentro(w) {
+    try { var a = fr.contentWindow; if (!a) return false; if (w === a) return true;
+      for (var i = 0; i < a.frames.length; i++) { var b = a.frames[i]; if (b === w) return true; for (var j = 0; j < b.frames.length; j++) if (b.frames[j] === w) return true; }
+    } catch (e) {} return false;
+  }
+  function env(m) { if (C.src) { try { C.src.postMessage(m, C.org); } catch (e) {} } }
+  function st(t, c) { var k = t + '|' + (c || ''); if (k === C.ult) return; C.ult = k; env({ almk: 'camSt', t: t, c: c || '' }); }
+  function detOpc(n, s) { return new faceapi.TinyFaceDetectorOptions({ inputSize: n || 320, scoreThreshold: s || 0.5 }); }
+  function carregar() {
+    if (C.mod || C.carr) { if (C.mod) escanear(); return; } C.carr = true; st('🔎 Preparando o reconhecimento facial…');
+    var falhou = function () { C.carr = false; st('⚠️ O reconhecimento facial não carregou. Siga só com o CPF.', 'off'); };
+    var go = function () { try { Promise.all([faceapi.nets.tinyFaceDetector.loadFromUri(FA_MOD), faceapi.nets.faceLandmark68TinyNet.loadFromUri(FA_MOD), faceapi.nets.faceRecognitionNet.loadFromUri(FA_MOD)]).then(function () { C.carr = false; C.mod = true; if (C.on) escanear(); }).catch(falhou); } catch (e) { falhou(); } };
+    if (window.faceapi) return go();
+    var sc = document.createElement('script'); sc.src = FA_URL; sc.onload = go; sc.onerror = falhou; document.head.appendChild(sc);
+  }
+  function quadros() {
+    clearInterval(C.tq);
+    C.tq = setInterval(function () {
+      if (!C.on || !v.videoWidth || !cx) return;
+      var w = v.videoWidth, h = v.videoHeight, l = Math.min(w, h);
+      try { cx.drawImage(v, (w - l) / 2, (h - l) / 2, l, l, 0, 0, 220, 220); env({ almk: 'quadro', img: cv.toDataURL('image/jpeg', 0.6) }); } catch (e) {}
+    }, 150);
+  }
+  function escanear() {
+    clearInterval(C.tf); st('🙂 Olhe para a câmera…');
+    C.tf = setInterval(function () {
+      if (C.ocup || !C.on || !v.videoWidth) return; C.ocup = true;
+      faceapi.detectSingleFace(v, detOpc()).withFaceLandmarks(true).withFaceDescriptor().then(function (r) {
+        C.ocup = false; if (!C.on) return;
+        if (r && r.descriptor) { C.desc = r.descriptor; C.em = Date.now(); st('✅ Rosto captado. Agora confirme o seu CPF.', 'ok'); }
+        else if (!C.desc || Date.now() - C.em > 4000) { C.desc = null; st('🙂 Fique de frente para a câmera.'); }
+      }).catch(function () { C.ocup = false; });
+    }, 500);
+  }
+  function ligar() {
+    clearTimeout(C.tr); if (C.on) { st(C.desc ? '✅ Rosto captado. Agora confirme o seu CPF.' : '🙂 Olhe para a câmera…', C.desc ? 'ok' : ''); return; }
+    if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { st('📷 Câmera indisponível neste computador. Siga só com o CPF.', 'off'); return; }
+    st('📷 Ligando a câmera…'); C.querer = true;
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false }).then(function (s) {
+      if (!C.querer) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
+      C.stream = s; C.on = true; v.srcObject = s; try { var p = v.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+      quadros(); carregar();
+    }).catch(function (e) {
+      var n = e && e.name;
+      st(n === 'NotFoundError' || n === 'OverconstrainedError' ? '📷 Nenhuma câmera encontrada. Siga só com o CPF.'
+        : n === 'NotReadableError' || n === 'AbortError' ? '📷 A câmera está em uso por outro programa. Feche-o; tento de novo em 10 segundos.'
+        : '📷 Câmera bloqueada. Clique no cadeado ao lado do endereço e permita a câmera.', 'off');
+      if (C.querer) C.tr = setTimeout(function () { if (C.querer && !C.on) ligar(); }, 10000);
+    });
+  }
+  function desligar() {
+    C.querer = false; clearTimeout(C.tr); clearInterval(C.tq); clearInterval(C.tf); C.ocup = false; C.ult = '';
+    if (C.stream) { try { C.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} C.stream = null; }
+    C.on = false; C.desc = null; try { v.srcObject = null; } catch (e) {}
+  }
+  function descFoto(url) {
+    return new Promise(function (res) {
+      if (url in C.fotos) return res(C.fotos[url]); var img = new Image();
+      img.onload = function () { faceapi.detectSingleFace(img, detOpc(416, 0.3)).withFaceLandmarks(true).withFaceDescriptor().then(function (r) { var d = r && r.descriptor ? r.descriptor : null; C.fotos[url] = d; res(d); }).catch(function () { res(null); }); };
+      img.onerror = function () { res(null); }; img.src = url;
+    });
+  }
+  function comparar(foto, lim) {
+    if (!C.on) return Promise.resolve({ st: 'SEM_CAMERA' });
+    if (!C.mod) return Promise.resolve({ st: 'ERRO' });
+    if (typeof foto !== 'string' || foto.indexOf('data:image/') !== 0) return Promise.resolve({ st: 'SEM_FOTO' });
+    lim = +lim > 0 && +lim < 1.5 ? +lim : 0.55;
+    return new Promise(function (r) { var n = 12; (function t() { if (C.desc && Date.now() - C.em < 6000) return r(C.desc); if (n-- <= 0) return r(null); setTimeout(t, 300); })(); }).then(function (cap) {
+      if (!cap) return { st: 'SEM_ROSTO' };
+      return descFoto(foto).then(function (f) { if (!f) return { st: 'FOTO_SEM_ROSTO' }; var d = faceapi.euclideanDistance(cap, f); return { st: d <= lim ? 'OK' : 'NAO_CONFERE', d: Math.round(d * 1000) / 1000 }; });
+    }).catch(function () { return { st: 'ERRO' }; });
+  }
+  window.addEventListener('message', function (e) {
+    var d = e.data; if (!ORIG.test(e.origin) || !d || typeof d !== 'object' || !dentro(e.source)) return;
+    if (d.almk === 'ola') { C.src = e.source; C.org = e.origin; env({ almk: 'casca', v: '1.4' }); return; }
+    if (e.source !== C.src) return;
+    if (d.almk === 'camLigar') ligar();
+    else if (d.almk === 'camDesligar') desligar();
+    else if (d.almk === 'comparar') comparar(d.foto, d.limite).then(function (r) { C.desc = null; env({ almk: 'face', id: d.id, r: r }); });
+  });
+  window.addEventListener('pagehide', desligar);
+})();
+</script>
 </body>
 </html>
