@@ -457,6 +457,7 @@
     r.onupgradeneeded = function () { r.result.createObjectStore('kv'); }; r.onsuccess = function () { res(r.result); }; r.onerror = function () { res(null); }; } catch (e) { res(null); } }); }
   function gGet(k) { return (IDB ? new Promise(function (res) { try { var q = IDB.transaction('kv').objectStore('kv').get(k); q.onsuccess = function () { res(q.result == null ? null : q.result); }; q.onerror = function () { res(null); }; } catch (e) { res(null); } })
     : Promise.resolve((function () { try { var v = localStorage.getItem('almox_' + k); return v ? JSON.parse(v) : null; } catch (e) { return null; } })())); }
+  function gDel(k) { return IDB ? new Promise(function (res) { try { var t = IDB.transaction('kv', 'readwrite'); t.objectStore('kv').delete(k); t.oncomplete = function () { res(true); }; t.onerror = function () { res(false); }; } catch (e) { res(false); } }) : Promise.resolve(false); }
   function gPut(k, v) { return IDB ? new Promise(function (res) { try { var t = IDB.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = function () { res(true); }; t.onerror = function () { res(false); }; } catch (e) { res(false); } })
     : Promise.resolve((function () { try { localStorage.setItem('almox_' + k, JSON.stringify(v)); return true; } catch (e) { return false; } })()); }
   var PRONTO = abrirIdb().then(function (d) { IDB = d; return Promise.all([gGet('pacote'), gGet('fila')]); }).then(function (r) { O.pac = r[0]; O.fila = Array.isArray(r[1]) ? r[1] : []; aviso(); });
@@ -686,12 +687,20 @@
     oe('grvTxtX').onclick = function () { w.style.display = 'none'; GRV.lista = grvItens(); GRV.i = Math.min(GRV.i, GRV.lista.length - 1); grvMostra(); };
   }
   var NOMEX = 'Vidal';
+  /* v2.4: 🗑️ apaga só a gravação desta fala, neste aparelho e no servidor */
+  function vozApagar(k) {
+    var it = GRV.lista[GRV.i];
+    if (!confirm('Apagar só a gravação desta fala?\n\n' + (it ? it.t : k) + '\n\nO terminal passa a usar a voz do computador nela até você gravar de novo.')) return;
+    PRONTO.then(function () { return gDel('voz:' + k); }).then(function () { return vozMeta(); }).then(function (m) { delete m[k]; return gPut('vozMeta', m); })
+      .then(function () { grvMostra('🗑️ Gravação apagada neste aparelho. Apagando no servidor…'); return srv('almkVozApagar', [GRV.senha, k], 30000); })
+      .then(function (r) { grvMostra(r && r.ok ? '🗑️ Gravação apagada aqui e no servidor.' : '🗑️ Apagada neste aparelho. No servidor não deu agora (' + ((r && r.msg) || 'sem resposta') + ').'); });
+  }
   function txtGravar(n) {
     try { localStorage.setItem('almox_textos', JSON.stringify(n)); } catch (e) {}
     var b = new Blob([JSON.stringify(n)], { type: 'audio/x-almk-textos' }), m = oe('grvTxtM');
     m.textContent = '✅ Textos salvos neste computador. Enviando para o servidor…';
     PRONTO.then(function () { return IDB ? gPut('voz:m_textos', b) : null; }).then(function () { return vozEnviar('m_textos', b, GRV.senha); })
-      .then(function (r) { m.textContent = r && r.ok ? '✅ Textos salvos aqui e no servidor. Os outros aparelhos recebem em até 10 minutos.' : '✅ Textos salvos neste computador. Não consegui mandar ao servidor agora (' + ((r && r.msg) || 'sem resposta') + '); envio de novo pelo ☁️ Carregar gravações no Drive.'; });
+      .then(function (r) { m.textContent = r && r.ok ? '✅ Textos salvos aqui e no servidor. Os outros aparelhos recebem em até 10 minutos.' : '✅ Textos salvos neste computador. Não consegui mandar ao servidor agora (' + ((r && r.msg) || 'sem resposta') + '). Toque em Salvar de novo quando a internet voltar.'; });
   }
   function vozBlob(k) { return PRONTO.then(function () { return IDB ? gGet('voz:' + k) : null; }); }
   /* microfone: o escolhido antes, senão o da webcam (mesmo groupId da câmera), senão o padrão do Windows */
@@ -729,8 +738,8 @@
     vozBlob(it.k).then(function (b) {
       oe('grvSt').textContent = msg || (b ? '✅ Já gravado. Pode ouvir, regravar ou ir para o próximo.' : 'Ainda não gravado.');
       var bt = [['◀ Anterior', 'ant'], [b ? '🔁 Regravar' : '🔴 Gravar', 'rec']];
-      if (b) bt.push(['▶ Ouvir', 'ouv']); bt.push(['Próximo ▶', 'prox'], ['✏️ Textos das falas', 'txt'], ['☁️ Carregar gravações no Drive', 'nuv'], [vozModo() === 'gravada' ? '🔊 Usando: minhas gravações' : '🔊 Usando: voz padrão', 'modo'], ['✖ Fechar', 'fim']);
-      oe('grvBt').innerHTML = bt.map(function (x) { return '<button type="button" data-a="' + x[1] + '" style="font-size:20px;padding:14px 22px;border:0;border-radius:10px;font-weight:bold;cursor:pointer;background:' + (x[1] === 'rec' ? '#c9a227;color:#14281d' : x[1] === 'fim' ? '#5a2020;color:#fff' : '#1f4a30;color:#fff') + '">' + x[0] + '</button>'; }).join('');
+      if (b) bt.push(['▶ Ouvir', 'ouv'], ['🗑️ Apagar este áudio', 'del']); bt.push(['Próximo ▶', 'prox'], ['✏️ Textos das falas', 'txt'], ['☁️ Carregar gravações no Drive', 'nuv'], [vozModo() === 'gravada' ? '🔊 Usando: minhas gravações' : '🔊 Usando: voz padrão', 'modo'], ['✖ Fechar', 'fim']);
+      oe('grvBt').innerHTML = bt.map(function (x) { return '<button type="button" data-a="' + x[1] + '" style="font-size:20px;padding:14px 22px;border:0;border-radius:10px;font-weight:bold;cursor:pointer;background:' + (x[1] === 'rec' ? '#c9a227;color:#14281d' : x[1] === 'fim' || x[1] === 'del' ? '#5a2020;color:#fff' : '#1f4a30;color:#fff') + '">' + x[0] + '</button>'; }).join('');
     });
   }
   function grvGravar() {
@@ -790,6 +799,7 @@
       if (!r || !r.ok || !r.lista) return;
       return vozMeta().then(function (m) {
         var ks = Object.keys(r.lista).filter(function (k) { return !(m[k] && m[k].srv >= r.lista[k]); });
+        Object.keys(m).filter(function (k) { return m[k] && m[k].srv && !r.lista[k]; }).forEach(function (k) { delete m[k]; gDel('voz:' + k); }); /* v2.4: apagada no servidor por outro aparelho */
         var um = function (i) { if (i >= ks.length) return gPut('vozMeta', m);
           return srv('almkVozObter', [ks[i]], 60000).then(function (o) {
             if (!o || !o.ok || !o.b64) return;
@@ -852,6 +862,7 @@
       else if (a === 'prox') { if (GRV.i < GRV.lista.length - 1) { GRV.i++; grvMostra(); vozBlob(GRV.lista[GRV.i].k).then(function (b) { if (!b) setTimeout(grvGravar, 1200); }); } else grvMostra('🎉 Fim da lista. Toque em Fechar.'); }
       else if (a === 'modo') { try { localStorage.setItem('almox_vozmodo', vozModo() === 'gravada' ? 'padrao' : 'gravada'); } catch (e) {} grvMostra(vozModo() === 'gravada' ? '🔊 O terminal vai tocar as gravações (onde faltar, usa a voz padrão).' : '🔊 O terminal vai usar a voz padrão do computador.'); }
       else if (a === 'txt') txtAbrir();
+      else if (a === 'del') vozApagar(GRV.lista[GRV.i].k);
       else if (a === 'nuv') { if (GRV.subindo) nuvem('☁️ Já estou enviando… deixe esta tela aberta.'); else vozSubirLocais(GRV.senha); }
       else if (a === 'fim') grvFechar(); };
     grvMostra(GRV.lista.length > 6 ? '' : 'A lista de militares ainda não chegou do servidor. Grave as frases e abra de novo daqui a pouco para os nomes.');
