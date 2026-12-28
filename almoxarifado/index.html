@@ -106,8 +106,24 @@
     if (!/^https:\/\/script\.google\.com\/.+\/exec/.test(URL_APP)) return falha('Link do servidor não configurado em config.js.');
     if (navigator.onLine === false) return falha('Sem conexão com a internet. Tentando de novo em 30 segundos…');
     sp.style.display = ''; bt.style.display = 'none'; msg.textContent = 'Abrindo o terminal do almoxarifado…';
-    fr.src = URL_APP + (URL_APP.indexOf('?') >= 0 ? '&' : '?') + 'almox=1' + (t ? '&t=' + encodeURIComponent(t) : '');
+    fr.src = urlTerminal();
+    clearTimeout(window.__almkIos); window.__almkIos = setTimeout(talvezIos, 12000);
   }
+  function urlTerminal() { return URL_APP + (URL_APP.indexOf('?') >= 0 ? '&' : '?') + 'almox=1' + (t ? '&t=' + encodeURIComponent(t) : ''); }
+  /* v2.4: iPad e iPhone (Safari e todos os navegadores do iOS) bloqueiam o login do Google dentro da moldura desta página.
+     Se o terminal não responder, oferece abrir o terminal direto, fora da moldura. */
+  function ehIos() { var u = navigator.userAgent || ''; return /iPad|iPhone|iPod/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1); }
+  function botaoDireto(txt) {
+    var b = document.getElementById('almkDireto'); if (b) return;
+    b = document.createElement('div'); b.id = 'almkDireto';
+    b.style.cssText = 'position:fixed;inset:0;z-index:20;background:#0d1f15;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;font-family:Arial,sans-serif';
+    b.innerHTML = '<div style="font-size:20px;font-weight:bold;color:#c9a227">TERMINAL ADMOPER ALMOXARIFADO</div><div style="font-size:17px;max-width:560px">' + txt + '</div>'
+      + '<button type="button" style="font-size:22px;padding:16px 28px;border:0;border-radius:12px;font-weight:bold;background:#c9a227;color:#14281d;cursor:pointer">▶ Abrir o terminal</button>';
+    b.querySelector('button').onclick = function () { location.href = urlTerminal(); };
+    document.body.appendChild(b);
+  }
+  function talvezIos() { if (window.ALMK_OLA || !ehIos()) return; botaoDireto('Neste iPad o navegador não deixa o terminal abrir dentro desta página. Toque no botão para abrir o terminal direto. Se pedir, entre com a sua conta @pm.pr.gov.br.'); }
+  window.ALMK_DIRETO = { ios: ehIos, url: urlTerminal, mostrar: botaoDireto };
   fr.addEventListener('load', function () { if (!fr.src) return; abre.style.opacity = 0; setTimeout(function () { abre.style.display = 'none'; }, 400); });
   bt.onclick = carregar;
   window.addEventListener('online', carregar);
@@ -483,15 +499,16 @@
   function mostrarOff() { if (O.on) return; O.on = true; O.viuOla = false; O.ini = Date.now(); O.tent = Date.now(); oe('off').style.display = 'flex'; PRONTO.then(function () { if (!O.ses) oInicio(); }); }
   function esconderOff() { if (!O.on || O.ses) return; O.on = false; oe('off').style.display = 'none'; marcar('inicio'); }
   function saud() { var h = new Date().getHours(); return h >= 5 && h < 12 ? 'Bom dia' : h >= 12 && h < 18 ? 'Boa tarde' : 'Boa noite'; }
+  function ligaDireto() { var od = oe('oDireto'); if (od && window.ALMK_DIRETO) od.onclick = function () { location.href = window.ALMK_DIRETO.url(); }; }
   function oInicio() {
     O.ses = null; O.dest = ''; O.car = {}; clearTimeout(O.tInat); oe('oQ').innerHTML = ''; oe('oSair').style.visibility = 'hidden'; aviso(); marcar('inicio');
     var p = O.pac, h = '<div class="tit"><b>TERMINAL ADMOPER ALMOXARIFADO</b><small>1CIA PMA</small></div>';
-    if (navigator.onLine !== false) h += '<div class="bx">⚠️ A internet está ligada, mas o servidor do ADMOPER não abriu o terminal. Confira se a implantação do Apps Script está com o Codigo.gs novo (Implantar › Gerenciar implantações › lápis › Nova versão).</div>';
-    if (!p) { h += '<div class="bx">Sem internet, e este computador ainda não guardou os dados do terminal. Eles são guardados na primeira vez que alguém autorizado entra com a internet funcionando.</div>'; oe('oC').innerHTML = h; return; }
+    if (navigator.onLine !== false) h += '<div class="bx">⚠️ A internet está ligada, mas o servidor do ADMOPER não abriu o terminal. Confira se a implantação do Apps Script está com o Codigo.gs novo (Implantar › Gerenciar implantações › lápis › Nova versão).</div><div class="bx"><button type="button" id="oDireto" style="font-size:17px;padding:10px 18px;border:0;border-radius:10px;font-weight:bold;background:#c9a227;color:#14281d;cursor:pointer">▶ Abrir o terminal direto</button></div>';
+    if (!p) { h += '<div class="bx">Sem internet, e este computador ainda não guardou os dados do terminal. Eles são guardados na primeira vez que alguém autorizado entra com a internet funcionando.</div>'; oe('oC').innerHTML = h; ligaDireto(); return; }
     h += '<div class="menu">' + (p.cfg.retirada !== false ? '<button type="button" class="opc" id="oRet"><div class="ic">📦</div><h2>Retirar material de consumo</h2><p>Sem termo. Fica guardado e vai para o estoque quando a rede voltar.' + ((p.cfg.catsTermo || []).length ? ' ' + esc(p.cfg.catsTermo.join(', ')) + ' só sai com termo de entrega.' : '') + '</p></button>' : '')
       + (p.cfg.entrega !== false ? '<button type="button" class="opc" id="oEnt"><div class="ic">🚚</div><h2>Entregar material</h2><p>Termos do posto/pelotão: registrar quem recebeu. Imprimir ou assinar fica para quando a rede voltar.</p></button>' : '') + '</div>'
       + '<p style="text-align:center;color:#a9bbad;font-size:13px">Dados guardados em ' + dh(p.em) + '.</p>';
-    oe('oC').innerHTML = h;
+    oe('oC').innerHTML = h; ligaDireto();
     if (oe('oRet')) oe('oRet').onclick = function () { oLogin('RET'); };
     if (oe('oEnt')) oe('oEnt').onclick = function () { oLogin('ENT'); };
   }
@@ -635,7 +652,7 @@
   function sairMenu(nome) {
     oe('sairH').textContent = '✅ Senha conferida'; oe('sairTx').textContent = (nome ? nome + ', o' : 'O') + ' que deseja fazer?'; oe('sairSn').style.display = 'none'; oe('sairMsg').textContent = '';
     oe('sairOk').textContent = '⏻ Sair do terminal'; oe('sairOk').onclick = function () { liberar(nome); };
-    oe('sairGrv').style.display = ''; oe('sairAtu').style.display = ''; oe('sairNo').textContent = 'Voltar ao terminal';
+    oe('sairGrv').style.display = 'none'; /* v2.4: voz e gravações agora no ADMOPER GESTÃO (guia 🏪 Terminal) */ oe('sairAtu').style.display = ''; oe('sairNo').textContent = 'Voltar ao terminal';
   }
   /* v1.9: diz onde a senha foi conferida. Sem resposta do servidor, confere com as senhas guardadas neste computador
      (que podem ser antigas: são guardadas quando alguém entra no terminal com internet). */
@@ -793,7 +810,20 @@
       .then(function (r) { if (r && r.ok) return vozMeta().then(function (m) { m[k] = { em: r.em, srv: r.em }; return gPut('vozMeta', m); }).then(function () { return r; }); return r || { ok: false }; });
   }
   /* baixa do servidor as gravações novas (ao conectar e a cada 10 minutos) */
+  /* v2.4: voz, volume e textos vêm do ADMOPER GESTÃO (guia 🏪 Terminal); o terminal só aplica */
+  function vozCfgBaixar() {
+    return srv('almkVozCfg', [], 30000).then(function (r) {
+      if (!r || !r.ok || !r.cfg) return; var c = r.cfg;
+      try {
+        localStorage.setItem('almox_vozmodo', c.modo === 'gravada' ? 'gravada' : 'padrao');
+        if (c.vozNome) localStorage.setItem('almox_voznome', c.vozNome); else localStorage.removeItem('almox_voznome');
+        if (isFinite(+c.volume)) localStorage.setItem('almox_volume', String(Math.max(0, Math.min(1, +c.volume))));
+        if (c.textos && Object.keys(c.textos).length) localStorage.setItem('almox_textos', JSON.stringify(c.textos)); else if (c.em) localStorage.removeItem('almox_textos');
+      } catch (e) {}
+    });
+  }
   function vozBaixar() {
+    vozCfgBaixar();
     if (VOZ.baixando) return; VOZ.baixando = true;
     srv('almkVozLista', [], 30000).then(function (r) {
       if (!r || !r.ok || !r.lista) return;
@@ -896,7 +926,7 @@
   }, 3000);
   window.addEventListener('message', function (e) {
     var d = e.data; if (!ORIG.test(e.origin) || !d || typeof d !== 'object' || !dentro(e.source)) return;
-    if (d.almk === 'ola') { C.src = e.source; C.org = e.origin; env({ almk: 'casca', v: '1.5' }); O.viuOla = true; esconderOff(); setTimeout(mandarFila, 800); setTimeout(vozBaixar, 4000); return; }
+    if (d.almk === 'ola') { window.ALMK_OLA = true; var bd = document.getElementById('almkDireto'); if (bd) bd.remove(); C.src = e.source; C.org = e.origin; env({ almk: 'casca', v: '1.5' }); O.viuOla = true; esconderOff(); setTimeout(mandarFila, 800); setTimeout(vozBaixar, 4000); return; }
     if (e.source !== C.src) return;
     if (d.almk === 'estado') { if (O.on) return; M.tela = String(d.tela || ''); M.ult = Date.now(); if (M.tela !== 'inicio' && M.on) acordar('tela'); return; }
     if (d.almk === 'atividade') { orientar(); M.ult = Date.now(); return; }
