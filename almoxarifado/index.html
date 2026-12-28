@@ -321,6 +321,8 @@
   var TXT_CAMPOS = [
     { k: 'cheg', l: 'Chegada (câmera não reconheceu o rosto)', p: '{saudacao} militar. Para retirar material, escolha uma das duas opções na tela. Todo material retirado deve ser registrado.' },
     { k: 'chegN', l: 'Chegada (câmera reconheceu o militar)', p: '{saudacao} {nome}. Para retirar material, escolha uma das duas opções na tela. Todo material retirado deve ser registrado.' },
+    { k: 'olhe', l: 'Não reconheceu de primeira (pede para olhar a câmera)', p: 'Olhe fixamente para a câmera, para que eu possa identificar você.' },
+    { k: 'naoRec', l: 'Depois de olhar, a câmera não reconheceu', p: '{saudacao} militar, seja bem-vindo. Faça o seu login para que eu possa identificá-lo.' },
     { k: 'toque', l: 'Quando a pessoa mexe no terminal (uma vez por visita)', p: 'Escolha a opção desejada e confirme com o seu CPF.' },
     { k: 'ola', l: 'A mesma pessoa volta no mesmo dia', p: 'Olá novamente {nome}. Só reforçando, não esqueça de registrar tudo o que você tirar do almoxarifado, para não causar problemas ao Sargento Vidal.' },
     { k: 'saindo', l: 'Saída (aparece Sim / Não na tela)', p: 'Antes de sair, não esqueça de registrar o que você está levando. Caso não esteja levando nada, tenha {um_bom_dia}.' },
@@ -358,16 +360,15 @@
     }, 5000);
   }
   ['mousedown', 'touchstart', 'keydown'].forEach(function (ev) { document.addEventListener(ev, function () { var b = document.getElementById('lembra'); if (b) b.style.display = 'none'; }, true); });
-  function nomeFala(q) {
-    var n = String((q && (q.guerra || q.nome)) || '').replace(/^(\d+\s*[ºo°]\s*)?(sd|cb|sgt|sub\s*ten|st|asp|ten|cap|maj|tc|ten\s*cel|cel)\.?\s+/i, '').trim();
-    return n ? n.toLowerCase().replace(/(^|\s)\S/g, function (c) { return c.toUpperCase(); }) : '';
-  }
+  function nomeFala(q) { /* v2.8: fala a patente ou graduação por extenso: Sargento Vidal, Cabo Moraes, Capitão Conrado */ var bruto = String((q && q.nome) || '').trim(), m = /^(\d+\s*[ºo°ª]?\s*)?(sub\s*ten|ten\s*cel|sd|cb|sgt|st|asp|ten|cap|maj|tc|cel)\.?\s+/i.exec(bruto); var g = String((q && q.guerra) || '').trim() || (m ? bruto.slice(m[0].length) : bruto).trim(); if (!g) return ''; g = g.toLowerCase().replace(/(^|\s)\S/g, function (c) { return c.toUpperCase(); }); var P = { sd: 'Soldado', cb: 'Cabo', sgt: 'Sargento', subten: 'Subtenente', st: 'Subtenente', asp: 'Aspirante', ten: 'Tenente', cap: 'Capitão', maj: 'Major', tc: 'Tenente-Coronel', tencel: 'Tenente-Coronel', cel: 'Coronel' }; var p = m ? P[m[2].toLowerCase().replace(/\s+/g, '')] : ''; return (p ? p + ' ' : '') + g; }
+
   /* v1.8d: na tela inicial, se a câmera reconhecer o militar (foto do Efetivo), a saudação usa o nome; senão, "militar".
      O reconhecimento aqui só escolhe a palavra da saudação: a entrada continua com o CPF. */
-  function quemAgora(cb) {
-    if (!C.mod || !C.gal || !C.gal.length || !window.faceapi) return cb(null);
+  function podeReconhecer() { return !!(C.mod && C.gal && C.gal.length && window.faceapi); }
+  function quemAgora(cb, vezes) {
+    if (!podeReconhecer()) return cb(null);
     var n = 0, fim = false, tenta = function () {
-      if (fim) return; if (n++ >= 6 || !v.videoWidth) { fim = true; return cb(null); }
+      if (fim) return; if (n++ >= (vezes || 6) || !v.videoWidth) { fim = true; return cb(null); }
       faceapi.detectSingleFace(v, detOpc(320, 0.5)).withFaceLandmarks(true).withFaceDescriptor().then(function (r) {
         var q = r && r.descriptor ? quem(r.descriptor) : null; if (q) { fim = true; return cb(q); } setTimeout(tenta, 300);
       }).catch(function () { setTimeout(tenta, 300); });
@@ -434,6 +435,9 @@
   function avisoTela(txt) { return; /* v2.3: sem legenda na tela */ var b = document.getElementById('lembra'); b.textContent = txt; b.style.display = 'block'; clearTimeout(VOZ.tb); VOZ.tb = setTimeout(function () { b.style.display = 'none'; }, 15000); }
   function movimento() {
     var agora = Date.now();
+    /* v2.5: depois do Sim na saída, a visita é zerada. Por alguns segundos o movimento de quem está saindo não conta;
+       a próxima pessoa que aparecer recebe a saudação de entrada (ou o "olá novamente" se já passou hoje). */
+    if (SAIQ.zerou > agora) return;
     if (VIS && (agora - VIS.em > 600000 || M.ult > VIS.uso)) VIS = null;
     if (VIS) {
       if (agora - VIS.ultMov >= 8000 && !(SAIQ.ate > agora)) { VIS = null; acordar('movimento'); clearTimeout(VOZ.tl); perguntarSaida(); return; }
@@ -441,18 +445,35 @@
     }
     acordar('movimento'); var t1 = Date.now();
     var vis = { em: agora, ultMov: agora, uso: t1 };
-    if (agora - VOZ.ult >= VOZ.MIN) { VOZ.ult = agora; quemAgora(function (q) { if (M.tela === 'inicio') { vis.saudou = true; falar(q); } }); }
+    if (VOZ.forcar || agora - VOZ.ult >= VOZ.MIN) { VOZ.forcar = false; VOZ.ult = agora; saudarVisita(vis); }
     VIS = vis;
   }
+  /* v2.5: quem chega e não é reconhecido de primeira ouve "Olhe fixamente para a câmera…". Se reconhecer, saúda pelo nome
+     (ou "olá novamente" se já passou hoje); se não reconhecer, dá as boas-vindas e pede o login. */
+  function saudarVisita(vis) {
+    quemAgora(function (q) {
+      if (M.tela !== 'inicio') return;
+      if (q || !podeReconhecer()) { vis.saudou = true; return falar(q); }
+      falarSeq('olhe', null, true);
+      setTimeout(function () {
+        if (M.tela !== 'inicio' || VIS !== vis) return;
+        quemAgora(function (q2) {
+          if (M.tela !== 'inicio' || VIS !== vis) return; vis.saudou = true;
+          if (q2) return falar(q2);
+          VOZ.ult = Date.now(); falarSeq('naoRec', null, true);
+        }, 16);
+      }, 2500);
+    });
+  }
   /* v1.9: na saída, pergunta "Já está saindo?" com Sim e Não. No Não, espera 2 minutos e volta à tela inicial. */
-  var SAIQ = { ate: 0, tm: null, t2: null };
+  var SAIQ = { ate: 0, tm: null, t2: null, zerou: 0 };
   function perguntarSaida() {
     var b = document.getElementById('saindo'); if (!b || b.style.display === 'flex') return; b.style.display = 'flex';
     try { speechSynthesis.cancel(); } catch (e) {} falarSeq('saindo', null, true);
     clearTimeout(SAIQ.tm); SAIQ.tm = setTimeout(function () { if (b.style.display === 'flex') fecharSaida(); }, 30000);
   }
   function fecharSaida() { clearTimeout(SAIQ.tm); document.getElementById('saindo').style.display = 'none'; VIS = null; M.ult = Date.now(); VOZ.ult = Date.now(); }
-  document.getElementById('saiSim').onclick = function () { fecharSaida(); falarSeq('ate', null, true); };
+  document.getElementById('saiSim').onclick = function () { fecharSaida(); clearTimeout(SAIQ.t2); SAIQ.ate = 0; SAIQ.zerou = Date.now() + 12000; VOZ.forcar = true; falarSeq('ate', null, true); };
   document.getElementById('saiNao').onclick = function () { fecharSaida(); SAIQ.ate = Date.now() + 120000; clearTimeout(SAIQ.t2);
     SAIQ.t2 = setTimeout(function () { SAIQ.ate = 0; VIS = null; if (M.tela === 'inicio' && !M.on) descansar(); }, 120000); };
   /* v2.0: botão de instruções de uso na tela inicial (fala com a voz do computador) */
