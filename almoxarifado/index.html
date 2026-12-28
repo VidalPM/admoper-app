@@ -118,11 +118,14 @@
     b = document.createElement('div'); b.id = 'almkDireto';
     b.style.cssText = 'position:fixed;inset:0;z-index:20;background:#0d1f15;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;font-family:Arial,sans-serif';
     b.innerHTML = '<div style="font-size:20px;font-weight:bold;color:#c9a227">TERMINAL ADMOPER ALMOXARIFADO</div><div style="font-size:17px;max-width:560px">' + txt + '</div>'
-      + '<button type="button" style="font-size:22px;padding:16px 28px;border:0;border-radius:12px;font-weight:bold;background:#c9a227;color:#14281d;cursor:pointer">▶ Abrir o terminal</button>';
-    b.querySelector('button').onclick = function () { location.href = urlTerminal(); };
+      + '<div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center"><button type="button" id="almkDirDe" style="font-size:20px;padding:14px 24px;border:0;border-radius:12px;font-weight:bold;background:#c9a227;color:#14281d;cursor:pointer">🔄 Tentar de novo</button>'
+      + '<button type="button" id="almkDirAb" style="font-size:18px;padding:14px 24px;border:1px solid #c9a227;border-radius:12px;font-weight:bold;background:transparent;color:#fff;cursor:pointer">▶ Abrir sem câmera (só CPF)</button></div>';
+    b.querySelector('#almkDirDe').onclick = function () { location.reload(); };
+    b.querySelector('#almkDirAb').onclick = function () { location.href = urlTerminal(); };
     document.body.appendChild(b);
   }
-  function talvezIos() { if (window.ALMK_OLA || !ehIos()) return; botaoDireto('Neste iPad o navegador não deixa o terminal abrir dentro desta página. Toque no botão para abrir o terminal direto. Se pedir, entre com a sua conta @pm.pr.gov.br.'); }
+  function talvezIos() { if (window.ALMK_OLA || !ehIos()) return; botaoDireto((navigator.standalone ? '<b>Você abriu pelo ícone da tela de início.</b> Abra esta página no próprio Safari.<br><br>' : '')
+      + 'Para a câmera funcionar no iPad: em <b>Ajustes › Apps › Safari</b>, desligue <b>Impedir Rastreamento Entre Sites</b>, abra esta página no Safari e toque em Tentar de novo. Se pedir, entre com a sua conta @pm.pr.gov.br.<br><br>Abrir sem câmera leva ao terminal só com o CPF.'); }
   window.ALMK_DIRETO = { ios: ehIos, url: urlTerminal, mostrar: botaoDireto };
   fr.addEventListener('load', function () { if (!fr.src) return; abre.style.opacity = 0; setTimeout(function () { abre.style.display = 'none'; }, 400); });
   bt.onclick = carregar;
