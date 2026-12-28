@@ -189,20 +189,26 @@
       try { cx.drawImage(v, (w - l) / 2, (h - l) / 2, l, l, 0, 0, 220, 220); env({ almk: 'quadro', img: cv.toDataURL('image/jpeg', 0.6) }); } catch (e) {}
     }, 150);
   }
+  var FIXO_MS = 90000;
   function escanear() {
     clearInterval(C.tf); st('🙂 Olhe para a câmera…');
     C.tf = setInterval(function () {
       if (C.ocup || !C.on || !v.videoWidth) return; C.ocup = true;
       faceapi.detectSingleFace(v, detOpc()).withFaceLandmarks(true).withFaceDescriptor().then(function (r) {
         C.ocup = false; if (!C.on) return;
-        if (r && r.descriptor) { C.desc = r.descriptor; C.em = Date.now(); var q = quem(r.descriptor);
-          if (q) st('✅ Rosto captado. Militar identificado: ' + q.nome + '. Confirme seu CPF.', 'ok', { id: q.id }); else st('✅ Rosto captado. Agora confirme o seu CPF.', 'ok'); }
-        else if (!C.desc || Date.now() - C.em > 4000) { C.desc = null; st('🙂 Fique de frente para a câmera.'); }
+        if (r && r.descriptor) {
+          /* v2.5: o rosto reconhecido fica FIXADO por 90 s: ao abaixar a cabeça para digitar o CPF o reconhecimento não se perde.
+             Só troca se aparecer OUTRA pessoa na frente da câmera. */
+          var outra = C.desc && Date.now() - C.em < FIXO_MS && faceapi.euclideanDistance(C.desc, r.descriptor) > 0.55;
+          if (C.desc && !outra && Date.now() - C.em < FIXO_MS && C.fixo) { C.em = Date.now(); return; }
+          C.desc = r.descriptor; C.em = Date.now(); C.fixo = true; var q = quem(r.descriptor);
+          if (q) st('✅ Rosto reconhecido e fixado: ' + q.nome + '. Pode digitar o CPF.', 'ok', { id: q.id }); else st('✅ Rosto reconhecido e fixado. Pode digitar o CPF.', 'ok'); }
+        else if (!C.desc || Date.now() - C.em > FIXO_MS) { C.desc = null; C.fixo = false; st('🙂 Fique de frente para a câmera.'); }
       }).catch(function () { C.ocup = false; });
     }, 500);
   }
   function ligar() {
-    clearTimeout(C.tr); if (C.on) { st(C.desc ? '✅ Rosto captado. Agora confirme o seu CPF.' : '🙂 Olhe para a câmera…', C.desc ? 'ok' : ''); return; }
+    clearTimeout(C.tr); if (C.on) { st(C.desc ? '✅ Rosto reconhecido e fixado. Pode digitar o CPF.' : '🙂 Olhe para a câmera…', C.desc ? 'ok' : ''); return; }
     if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { st('📷 Câmera indisponível neste computador. Siga só com o CPF.', 'off'); return; }
     st('📷 Ligando a câmera…'); C.querer = true;
     var usar = function (s) {
@@ -228,7 +234,7 @@
   function desligar() {
     C.querer = false; clearTimeout(C.tr); clearTimeout(C.tw); clearInterval(C.tq); clearInterval(C.tf); C.ocup = false; C.ult = '';
     if (C.stream) { try { C.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} C.stream = null; }
-    C.on = false; C.desc = null; try { v.srcObject = null; } catch (e) {}
+    C.on = false; C.desc = null; C.fixo = false; try { v.srcObject = null; } catch (e) {}
   }
   /* v1.6: a câmera compara com as fotos do gestor e dos auxiliares para mostrar o nome antes do CPF.
      As fotos chegam do servidor e ficam só na memória desta página; o CPF continua decidindo a entrada. */
@@ -259,7 +265,7 @@
     if (!C.mod) return Promise.resolve({ st: 'ERRO' });
     if (typeof foto !== 'string' || foto.indexOf('data:image/') !== 0) return Promise.resolve({ st: 'SEM_FOTO' });
     lim = +lim > 0 && +lim < 1.5 ? +lim : 0.55;
-    return new Promise(function (r) { var n = 12; (function t() { if (C.desc && Date.now() - C.em < 6000) return r(C.desc); if (n-- <= 0) return r(null); setTimeout(t, 300); })(); }).then(function (cap) {
+    return new Promise(function (r) { var n = 12; (function t() { if (C.desc && Date.now() - C.em < FIXO_MS) return r(C.desc); if (n-- <= 0) return r(null); setTimeout(t, 300); })(); }).then(function (cap) {
       if (!cap) return { st: 'SEM_ROSTO' };
       return descFoto(foto).then(function (f) { if (!f) return { st: 'FOTO_SEM_ROSTO' }; var d = faceapi.euclideanDistance(cap, f); return { st: d <= lim ? 'OK' : 'NAO_CONFERE', d: Math.round(d * 1000) / 1000 }; });
     }).catch(function () { return { st: 'ERRO' }; });
@@ -938,7 +944,7 @@
     if (d.almk === 'camLigar') { if (M.on) acordar('tela'); ligar(); movDesligar(); }
     else if (d.almk === 'galeria') preparaGaleria(d.lista);
     else if (d.almk === 'camDesligar') desligar();
-    else if (d.almk === 'comparar') comparar(d.foto, d.limite).then(function (r) { C.desc = null; env({ almk: 'face', id: d.id, r: r }); });
+    else if (d.almk === 'comparar') comparar(d.foto, d.limite).then(function (r) { C.desc = null; C.fixo = false; env({ almk: 'face', id: d.id, r: r }); });
   });
   window.addEventListener('pagehide', function () { desligar(); movDesligar(); });
 })();
