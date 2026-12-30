@@ -98,6 +98,8 @@
 (function () {
   var fr = document.getElementById('app'), abre = document.getElementById('abre'), msg = document.getElementById('msg'), bt = document.getElementById('tentar'), sp = document.getElementById('sp');
   var URL_APP = String(window.ADMOPER_URL || '');
+  /* v2.9: ?gravar=1 abre só a gravação da voz. O Google bloqueia o microfone dentro do Apps Script; nesta página ele funciona. */
+  window.ALMK_GRV = (new URLSearchParams(location.search)).get('gravar') === '1';
   /* ?t=CHAVE no endereço desta página é repassado ao terminal (chave do computador) */
   var t = (new URLSearchParams(location.search)).get('t') || '';
   try { if (t) localStorage.setItem('almox_t', t); else t = localStorage.getItem('almox_t') || ''; } catch (e) {}
@@ -124,7 +126,7 @@
     b.querySelector('#almkDirAb').onclick = function () { location.href = urlTerminal(); };
     document.body.appendChild(b);
   }
-  function talvezIos() { if (window.ALMK_OLA || !ehIos()) return; botaoDireto((navigator.standalone ? '<b>Você abriu pelo ícone da tela de início.</b> Abra esta página no próprio Safari.<br><br>' : '')
+  function talvezIos() { if (window.ALMK_OLA || !ehIos() || window.ALMK_GRV) return; botaoDireto((navigator.standalone ? '<b>Você abriu pelo ícone da tela de início.</b> Abra esta página no próprio Safari.<br><br>' : '')
       + 'Para a câmera funcionar no iPad: em <b>Ajustes › Apps › Safari</b>, desligue <b>Impedir Rastreamento Entre Sites</b>, abra esta página no Safari e toque em Tentar de novo. Se pedir, entre com a sua conta @pm.pr.gov.br.<br><br>Abrir sem câmera leva ao terminal só com o CPF.'); }
   window.ALMK_DIRETO = { ios: ehIos, url: urlTerminal, mostrar: botaoDireto };
   fr.addEventListener('load', function () { if (!fr.src) return; abre.style.opacity = 0; setTimeout(function () { abre.style.display = 'none'; }, 400); });
@@ -140,6 +142,7 @@
   function instalado() { try { return matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true; } catch (e) { return false; } }
   function cheiaAgora() { return !!(document.fullscreenElement || document.webkitFullscreenElement) || (screen.height - innerHeight < 4 && screen.width - innerWidth < 4); }
   function mostrar() {
+    if (window.ALMK_GRV) { flut.style.display = 'none'; return; }
     var inst = instalado();
     bInst.style.display = inst ? 'none' : '';
     bCheia.style.display = cheiaAgora() ? 'none' : '';
@@ -245,6 +248,7 @@
   function preparaGaleria(lista) {
     C.gal = []; C.galD = null; C.galLista = []; if (!Array.isArray(lista) || !lista.length) return;
     C.galLista = lista.filter(function (x) { return x && x.id; }).map(function (x) { return { id: String(x.id), nome: String(x.nome || '').slice(0, 80), guerra: String(x.guerra || '').slice(0, 40) }; });
+    if (window.ALMK_GRV) return;
     var pend = lista.slice(0, 150).filter(function (x) { return x && x.id && typeof x.foto === 'string' && x.foto.indexOf('data:image/') === 0; });
     var vai = function () { if (!C.mod) { setTimeout(vai, 1000); return; }
       Promise.all(pend.map(function (x) { return descFoto(x.foto).then(function (d) { return d ? { id: String(x.id), nome: String(x.nome || '').slice(0, 80), guerra: String(x.guerra || '').slice(0, 40), d: d } : null; }); }))
@@ -396,7 +400,7 @@
     } catch (e) {}
   }
   /* orientações: uma vez por visita, quando a pessoa mexe no terminal depois da saudação */
-  function orientar() {
+  function orientar() { if (window.ALMK_GRV) return;
     if (!VIS || VIS.orient || !VIS.saudou || Date.now() - VIS.em > 600000) return; VIS.orient = true;
     falarSeq('toque', null, true);
   }
@@ -526,7 +530,7 @@
   }
   /* telas */
   function marcar(t) { O.tela = t; M.tela = t; M.ult = Date.now(); }
-  function mostrarOff() { if (O.on) return; O.on = true; O.viuOla = false; O.ini = Date.now(); O.tent = Date.now(); oe('off').style.display = 'flex'; PRONTO.then(function () { if (!O.ses) oInicio(); }); }
+  function mostrarOff() { if (O.on || window.ALMK_GRV) return; O.on = true; O.viuOla = false; O.ini = Date.now(); O.tent = Date.now(); oe('off').style.display = 'flex'; PRONTO.then(function () { if (!O.ses) oInicio(); }); }
   function esconderOff() { if (!O.on || O.ses) return; O.on = false; oe('off').style.display = 'none'; marcar('inicio'); }
   function saud() { var h = new Date().getHours(); return h >= 5 && h < 12 ? 'Bom dia' : h >= 12 && h < 18 ? 'Boa tarde' : 'Boa noite'; }
   function ligaDireto() { var od = oe('oDireto'); if (od && window.ALMK_DIRETO) od.onclick = function () { location.href = window.ALMK_DIRETO.url(); }; }
@@ -680,6 +684,7 @@
   oe('sairOk').onclick = sairConferir;
   /* v1.9: depois da senha, escolhe: sair do terminal ou gravar a voz (nada fecha sozinho) */
   function sairMenu(nome) {
+    if (window.ALMK_GRV) return grvModoEntrar();
     oe('sairH').textContent = '✅ Senha conferida'; oe('sairTx').textContent = (nome ? nome + ', o' : 'O') + ' que deseja fazer?'; oe('sairSn').style.display = 'none'; oe('sairMsg').textContent = '';
     oe('sairOk').textContent = '⏻ Sair do terminal'; oe('sairOk').onclick = function () { liberar(nome); };
     oe('sairGrv').style.display = 'none'; /* v2.4: voz e gravações agora no ADMOPER GESTÃO (guia 🏪 Terminal) */ oe('sairAtu').style.display = ''; oe('sairNo').textContent = 'Voltar ao terminal';
@@ -696,8 +701,8 @@
   }
   oe('sairAtu').onclick = function () { SAI.sn = ''; SAI.livre = true; location.reload(); };
   /* v2.0: F5 / Ctrl+R pedem a senha (na própria página e, pela tela do terminal, quando o toque está nela) */
-  function pedirSenhaAtualizar() { if (SAI.livre) return; if (oe('sairMd').style.display !== 'flex') oe('sairBt').click(); oe('sairMsg').textContent = 'Para atualizar o terminal, digite a senha.'; }
-  document.addEventListener('keydown', function (e) { var k = e.key || ''; if (SAI.livre) return; if (k === 'F5' || ((e.ctrlKey || e.metaKey) && (k === 'r' || k === 'R'))) { e.preventDefault(); e.stopPropagation(); pedirSenhaAtualizar(); } }, true);
+  function pedirSenhaAtualizar() { if (SAI.livre || window.ALMK_GRV) return; if (oe('sairMd').style.display !== 'flex') oe('sairBt').click(); oe('sairMsg').textContent = 'Para atualizar o terminal, digite a senha.'; }
+  document.addEventListener('keydown', function (e) { var k = e.key || ''; if (SAI.livre || window.ALMK_GRV) return; if (k === 'F5' || ((e.ctrlKey || e.metaKey) && (k === 'r' || k === 'R'))) { e.preventDefault(); e.stopPropagation(); pedirSenhaAtualizar(); } }, true);
   oe('sairGrv').onclick = function () { oe('sairMd').style.display = 'none'; sairReset(); sairVolta(); grvAbrir(); };
 
   /* ===== v1.8d: gravar a voz do terminal (teleprompter) =====
@@ -786,6 +791,7 @@
       oe('grvSt').textContent = msg || (b ? '✅ Já gravado. Pode ouvir, regravar ou ir para o próximo.' : 'Ainda não gravado.');
       var bt = [['◀ Anterior', 'ant'], [b ? '🔁 Regravar' : '🔴 Gravar', 'rec']];
       if (b) bt.push(['▶ Ouvir', 'ouv'], ['🗑️ Apagar este áudio', 'del']); bt.push(['Próximo ▶', 'prox'], ['✏️ Textos das falas', 'txt'], ['☁️ Carregar gravações no Drive', 'nuv'], [vozModo() === 'gravada' ? '🔊 Usando: minhas gravações' : '🔊 Usando: voz padrão', 'modo'], ['✖ Fechar', 'fim']);
+      if (window.ALMK_GRV) bt = bt.filter(function (x) { return x[1] !== 'txt' && x[1] !== 'modo'; });
       oe('grvBt').innerHTML = bt.map(function (x) { return '<button type="button" data-a="' + x[1] + '" style="font-size:20px;padding:14px 22px;border:0;border-radius:10px;font-weight:bold;cursor:pointer;background:' + (x[1] === 'rec' ? '#c9a227;color:#14281d' : x[1] === 'fim' || x[1] === 'del' ? '#5a2020;color:#fff' : '#1f4a30;color:#fff') + '">' + x[0] + '</button>'; }).join('');
     });
   }
@@ -864,8 +870,8 @@
           return srv('almkVozObter', [ks[i]], 60000).then(function (o) {
             if (!o || !o.ok || !o.b64) return;
             var bin = atob(o.b64), u8 = new Uint8Array(bin.length); for (var j = 0; j < bin.length; j++) u8[j] = bin.charCodeAt(j);
-            if (ks[i] === 'm_textos') { try { var tj = new TextDecoder('utf-8').decode(u8); JSON.parse(tj); localStorage.setItem('almox_textos', tj); } catch (e) {} }
-            return gPut('voz:' + ks[i], new Blob([u8], { type: o.mime || 'audio/webm' })).then(function () { m[ks[i]] = { em: o.em, srv: o.em }; });
+            if (ks[i] === 'm_textos' && !window.ALMK_GRV) { try { var tj = new TextDecoder('utf-8').decode(u8); JSON.parse(tj); localStorage.setItem('almox_textos', tj); } catch (e) {} }
+            return gPut('voz:' + ks[i], new Blob([u8], { type: o.mime || 'audio/webm' })).then(function () { m[ks[i]] = { em: o.em, srv: o.em }; if (window.ALMK_GRV && oe('grv').style.display === 'flex' && !GRV.rec && GRV.lista[GRV.i] && GRV.lista[GRV.i].k === ks[i]) grvMostra(); });
           }).then(function () { return um(i + 1); }); };
         return um(0);
       });
@@ -931,7 +937,26 @@
   }
   function grvFechar() { try { if (GRV.rec) GRV.rec.stop(); } catch (e) {} clearInterval(GRV.tm); clearInterval(GRV.tmed);
     try { if (GRV.st) GRV.st.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} GRV.st = null;
-    oe('grv').style.display = 'none'; M.tela = GRV.prev || 'inicio'; M.ult = Date.now(); GRV.senha = ''; }
+    oe('grv').style.display = 'none'; M.tela = GRV.prev || 'inicio'; M.ult = Date.now(); GRV.senha = ''; if (window.ALMK_GRV) grvModoFim(); }
+  /* ===== v2.9: página só de gravação (almoxarifado/?gravar=1), para usar fora do terminal =====
+     Pede a senha de saída, pega os textos definidos no ADMOPER GESTÃO, grava aqui e manda ao servidor. */
+  function grvModoPedir(tx, livre) {
+    sairReset(); oe('sairH').textContent = '🎙️ Gravar a voz do terminal'; oe('sairTx').textContent = tx; oe('sairOk').disabled = !livre;
+    oe('sairNo').style.display = 'none'; oe('sairMd').style.display = 'flex'; if (livre) setTimeout(function () { oe('sairSn').focus(); }, 50);
+  }
+  function grvModoEntrar() {
+    oe('sairMsg').textContent = 'Buscando os textos das falas…'; oe('sairOk').disabled = true;
+    vozCfgBaixar().then(function () { oe('sairMd').style.display = 'none'; oe('grvVoz').parentNode.style.display = 'none'; grvAbrir(); });
+  }
+  function grvModoFim() {
+    M.tela = 'gravar'; grvModoPedir('Gravação encerrada. Pode fechar esta aba. Para gravar mais, digite a senha de novo.', true);
+  }
+  function grvModoOla() { if (oe('grv').style.display !== 'flex' && oe('sairOk').disabled && !SAI.sn) grvModoPedir(SAI_TX, true); }
+  if (window.ALMK_GRV) {
+    document.title = 'Gravar a voz do terminal'; M.tela = 'gravar'; oe('sairBt').style.display = 'none';
+    grvModoPedir('Conectando ao servidor do ADMOPER…', false);
+    setTimeout(function () { if (!O.viuOla) oe('sairTx').textContent = 'O servidor do ADMOPER não respondeu. Entre com a sua conta @pm.pr.gov.br neste navegador e recarregue a página. No iPad e no iPhone esta página não funciona: use o computador ou um celular Android.'; }, 25000);
+  }
   window.ALMK_GRAVAR = { abrir: grvAbrir, fechar: grvFechar, itens: grvItens, galeria: function (l) { preparaGaleria(l); }, enviar: vozEnviar, baixar: vozBaixar, blob: vozBlob, falar: falar };
 
   /* ===== v1.8: sempre em tela cheia =====
@@ -939,11 +964,11 @@
      Ao tentar fechar a janela, o navegador pergunta se quer sair. A página não consegue bloquear Esc, Alt+F4 nem as teclas
      do Windows: a trava completa é o quiosque (Acesso Atribuído) do Windows. */
   function emCheia() { return !!(document.fullscreenElement || document.webkitFullscreenElement) || (screen.width > 0 && screen.width - window.innerWidth < 4 && screen.height - window.innerHeight < 4); }
-  function checarCheia() { var t = oe('trava'); if (!t) return; t.style.display = (!SAI.livre && !emCheia()) ? 'flex' : 'none'; }
+  function checarCheia() { var t = oe('trava'); if (!t) return; t.style.display = (!SAI.livre && !window.ALMK_GRV && !emCheia()) ? 'flex' : 'none'; }
   document.addEventListener('fullscreenchange', checarCheia); window.addEventListener('resize', checarCheia); setInterval(checarCheia, 2000); setTimeout(checarCheia, 800);
   oe('travaVolta').onclick = function () { var el = document.documentElement, f = el.requestFullscreen || el.webkitRequestFullscreen; try { var p = f && f.call(el); if (p && p.then) p.then(checarCheia, checarCheia); } catch (e) {} setTimeout(checarCheia, 600); };
   oe('travaSair').onclick = function () { oe('sairBt').click(); };
-  window.addEventListener('beforeunload', function (e) { if (SAI.livre) return; e.preventDefault(); e.returnValue = ''; return ''; });
+  window.addEventListener('beforeunload', function (e) { if (SAI.livre || (window.ALMK_GRV && !GRV.rec && !GRV.subindo)) return; e.preventDefault(); e.returnValue = ''; return ''; });
   window.ALMK_TRAVA = function () { return oe('trava').style.display === 'flex'; };
   window.ALMK_LIVRE = function () { return SAI.livre; };
   window.ALMK_OFF = { mostrar: mostrarOff, esconder: esconderOff, estado: function () { return { on: O.on, fila: O.fila.slice(), pac: !!O.pac, tela: O.tela, ses: !!O.ses }; } };
@@ -956,8 +981,9 @@
   }, 3000);
   window.addEventListener('message', function (e) {
     var d = e.data; if (!ORIG.test(e.origin) || !d || typeof d !== 'object' || !dentro(e.source)) return;
-    if (d.almk === 'ola') { window.ALMK_OLA = true; var bd = document.getElementById('almkDireto'); if (bd) bd.remove(); C.src = e.source; C.org = e.origin; env({ almk: 'casca', v: '1.5' }); O.viuOla = true; esconderOff(); setTimeout(mandarFila, 800); setTimeout(vozBaixar, 4000); return; }
+    if (d.almk === 'ola') { window.ALMK_OLA = true; var bd = document.getElementById('almkDireto'); if (bd) bd.remove(); C.src = e.source; C.org = e.origin; env({ almk: 'casca', v: '1.5' }); O.viuOla = true; esconderOff(); setTimeout(mandarFila, 800); setTimeout(vozBaixar, 4000); if (window.ALMK_GRV) grvModoOla(); return; }
     if (e.source !== C.src) return;
+    if (window.ALMK_GRV && /^(estado|atividade|camLigar|camDesligar|comparar|teclaAtualizar)$/.test(String(d.almk))) return;
     if (d.almk === 'estado') { if (O.on) return; M.tela = String(d.tela || ''); M.ult = Date.now(); if (M.tela !== 'inicio' && M.on) acordar('tela'); return; }
     if (d.almk === 'atividade') { orientar(); M.ult = Date.now(); return; }
     if (d.almk === 'pacote' && d.p && d.p.ok && d.p.sal) { O.pac = d.p; gPut('pacote', d.p); return; }
