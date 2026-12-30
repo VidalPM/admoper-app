@@ -203,13 +203,15 @@
       faceapi.detectSingleFace(v, detOpc()).withFaceLandmarks(true).withFaceDescriptor().then(function (r) {
         C.ocup = false; if (!C.on) return;
         if (r && r.descriptor) {
+          diretoVer(r.descriptor);
           /* v2.5: o rosto reconhecido fica FIXADO por 90 s: ao abaixar a cabeça para digitar o CPF o reconhecimento não se perde.
              Só troca se aparecer OUTRA pessoa na frente da câmera. */
           var outra = C.desc && Date.now() - C.em < FIXO_MS && faceapi.euclideanDistance(C.desc, r.descriptor) > 0.55;
           if (C.desc && !outra && Date.now() - C.em < FIXO_MS && C.fixo) { C.em = Date.now(); return; }
           C.desc = r.descriptor; C.em = Date.now(); C.fixo = true; var q = quem(r.descriptor);
           if (q) st('✅ Rosto reconhecido e fixado: ' + q.nome + '. Pode digitar o CPF.', 'ok', { id: q.id }); else st('✅ Rosto reconhecido e fixado. Pode digitar o CPF.', 'ok'); }
-        else if (!C.desc || Date.now() - C.em > FIXO_MS) { C.desc = null; C.fixo = false; st('🙂 Fique de frente para a câmera.'); }
+        else C.dir = null;
+        if (!(r && r.descriptor) && (!C.desc || Date.now() - C.em > FIXO_MS)) { C.desc = null; C.fixo = false; st('🙂 Fique de frente para a câmera.'); }
       }).catch(function () { C.ocup = false; });
     }, 500);
   }
@@ -240,7 +242,7 @@
   function desligar() {
     C.querer = false; clearTimeout(C.tr); clearTimeout(C.tw); clearInterval(C.tq); clearInterval(C.tf); C.ocup = false; C.ult = '';
     if (C.stream) { try { C.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} C.stream = null; }
-    C.on = false; C.desc = null; C.fixo = false; try { v.srcObject = null; } catch (e) {}
+    C.on = false; C.desc = null; C.fixo = false; C.dir = null; try { v.srcObject = null; } catch (e) {}
   }
   /* v1.6: a câmera compara com as fotos do gestor e dos auxiliares para mostrar o nome antes do CPF.
      As fotos chegam do servidor e ficam só na memória desta página; o CPF continua decidindo a entrada. */
@@ -259,6 +261,15 @@
   function quem(desc) {
     var melhor = null; (C.gal || []).forEach(function (g) { var d = faceapi.euclideanDistance(desc, g.d); if (d <= LIM_ID && (!melhor || d < melhor.dist)) melhor = { id: g.id, nome: g.nome, guerra: g.guerra, dist: d }; });
     return melhor;
+  }
+  /* v3.2: entrada direta. Três leituras seguidas da mesma pessoa, bem parecidas com a foto e longe de qualquer outra, avisam a tela do
+     terminal, que confere no servidor se ela pode entrar sem o CPF neste computador. Repete a cada 4 s enquanto a pessoa estiver ali. */
+  var LIM_DIR = 0.45, FOLGA_DIR = 0.05;
+  function diretoVer(desc) {
+    var a = null, b = null; (C.gal || []).forEach(function (g) { var d = faceapi.euclideanDistance(desc, g.d); if (!a || d < a.d) { b = a; a = { id: g.id, d: d }; } else if (!b || d < b.d) b = { id: g.id, d: d }; });
+    if (!a || a.d > LIM_DIR || (b && b.d - a.d < FOLGA_DIR)) { C.dir = null; return; }
+    if (!C.dir || C.dir.id !== a.id) C.dir = { id: a.id, n: 0, em: 0 };
+    if (++C.dir.n >= 3 && Date.now() - C.dir.em > 4000) { C.dir.em = Date.now(); C.desc = desc; C.em = Date.now(); C.fixo = true; env({ almk: 'rosto', id: a.id }); }
   }
   function descFoto(url) {
     return new Promise(function (res) {
