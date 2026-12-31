@@ -77,7 +77,7 @@
 <div id="trava"><b>🔒 TERMINAL ADMOPER ALMOXARIFADO</b><div>O terminal funciona só em tela cheia.</div>
  <button type="button" id="travaVolta" style="background:#c9a227;color:#14281d">⛶ Voltar à tela cheia</button>
  <button type="button" id="travaSair" style="background:rgba(255,255,255,.12);color:#fff;font-size:14px">⏻ Sair do terminal (pede senha)</button></div>
-<button type="button" id="sairBt" title="Sair do terminal (pede senha)">⏻</button>
+<button type="button" id="sairBt" title="Sair do terminal (pede senha)" aria-label="Sair do terminal"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="display:block;margin:auto"><path d="M12 3v9M6.3 7.2a8 8 0 1 0 11.4 0"/></svg></button>
 <div id="sairMd"><div class="bx"><h3 id="sairH">Senha do gestor</h3><div id="sairTx">Digite a senha de saída do gestor ou de um auxiliar liberado.</div>
  <input type="password" id="sairSn" autocomplete="off" maxlength="40"><div id="sairMsg" style="min-height:1.3em;color:#a12"></div>
  <button type="button" id="sairOk" style="background:#0b5d2a;color:#fff">Continuar</button><button type="button" id="sairGrv" style="background:#c9a227;color:#14281d;display:none">🎙️ Gravar voz</button><button type="button" id="sairAtu" style="background:#1f4a30;color:#fff;display:none">🔄 Atualizar o terminal</button><button type="button" id="sairNo" style="background:#ddd">Cancelar</button></div></div>
@@ -209,7 +209,7 @@
           var outra = C.desc && Date.now() - C.em < FIXO_MS && faceapi.euclideanDistance(C.desc, r.descriptor) > 0.55;
           if (C.desc && !outra && Date.now() - C.em < FIXO_MS && C.fixo) { C.em = Date.now(); return; }
           C.desc = r.descriptor; C.em = Date.now(); C.fixo = true; var q = quem(r.descriptor);
-          if (q) st('✅ Rosto reconhecido e fixado: ' + q.nome + '. Pode digitar o CPF.', 'ok', { id: q.id }); else st('✅ Rosto reconhecido e fixado. Pode digitar o CPF.', 'ok'); }
+          if (q) st('✅ Rosto reconhecido: ' + q.nome + '. Se não entrar sozinho, digite o CPF.', 'ok', { id: q.id }); else if (C.galOk && C.gal.length) st('🙂 O rosto não bateu com as fotos do cadastro. Digite o CPF.', 'ok'); else st('🔎 Comparando com o cadastro… Se preferir, digite o CPF.', 'ok'); }
         else C.dir = null;
         if (!(r && r.descriptor) && (!C.desc || Date.now() - C.em > FIXO_MS)) { C.desc = null; C.fixo = false; st('🙂 Fique de frente para a câmera.'); }
       }).catch(function () { C.ocup = false; });
@@ -248,13 +248,19 @@
      As fotos chegam do servidor e ficam só na memória desta página; o CPF continua decidindo a entrada. */
   var LIM_ID = 0.5;
   function preparaGaleria(lista) {
-    C.gal = []; C.galD = null; C.galLista = []; if (!Array.isArray(lista) || !lista.length) return;
+    C.gal = []; C.galOk = false; C.galVez = (C.galVez || 0) + 1; C.galD = null; C.galLista = []; if (!Array.isArray(lista) || !lista.length) return;
     C.galLista = lista.filter(function (x) { return x && x.id; }).map(function (x) { return { id: String(x.id), nome: String(x.nome || '').slice(0, 80), guerra: String(x.guerra || '').slice(0, 40) }; });
     if (window.ALMK_GRV) return;
     var pend = lista.slice(0, 150).filter(function (x) { return x && x.id && typeof x.foto === 'string' && x.foto.indexOf('data:image/') === 0; });
     var vai = function () { if (!C.mod) { setTimeout(vai, 1000); return; }
-      Promise.all(pend.map(function (x) { return descFoto(x.foto).then(function (d) { return d ? { id: String(x.id), nome: String(x.nome || '').slice(0, 80), guerra: String(x.guerra || '').slice(0, 40), d: d } : null; }); }))
-        .then(function (r) { C.gal = r.filter(Boolean); }); };
+      /* v3.4: uma foto por vez, começando pelo gestor e pelos auxiliares (o servidor manda nessa ordem). Antes, ninguém era
+         reconhecido até o cadastro inteiro ser lido, o que no celular passa de um minuto. */
+      var n = 0, vez = C.galVez = (C.galVez || 0) + 1, novo = [];
+      (function prox() {
+        if (vez !== C.galVez) return; if (n >= pend.length) { C.gal = novo; C.galOk = true; return; }
+        var x = pend[n++];
+        descFoto(x.foto).then(function (d) { if (vez !== C.galVez) return; if (d) { novo.push({ id: String(x.id), nome: String(x.nome || '').slice(0, 80), guerra: String(x.guerra || '').slice(0, 40), d: d }); if (novo.length > C.gal.length) C.gal = novo.slice(); } setTimeout(prox, C.on ? 60 : 5); });
+      })(); };
     if (!C.mod) carregar(true); /* v1.8d: carrega o reconhecimento já na tela inicial, para saudar pelo nome */
     vai();
   }
@@ -263,13 +269,13 @@
     return melhor;
   }
   /* v3.2: entrada direta. Três leituras seguidas da mesma pessoa, bem parecidas com a foto e longe de qualquer outra, avisam a tela do
-     terminal, que confere no servidor se ela pode entrar sem o CPF neste computador. Repete a cada 4 s enquanto a pessoa estiver ali. */
-  var LIM_DIR = 0.45, FOLGA_DIR = 0.05;
+     terminal, que confere no servidor se ela está liberada para entrar sem o CPF. Repete a cada 4 s enquanto a pessoa estiver ali. */
+  var LIM_DIR = 0.5, FOLGA_DIR = 0.04;
   function diretoVer(desc) {
     var a = null, b = null; (C.gal || []).forEach(function (g) { var d = faceapi.euclideanDistance(desc, g.d); if (!a || d < a.d) { b = a; a = { id: g.id, d: d }; } else if (!b || d < b.d) b = { id: g.id, d: d }; });
-    if (!a || a.d > LIM_DIR || (b && b.d - a.d < FOLGA_DIR)) { C.dir = null; return; }
+    if (!a || a.d > LIM_DIR || (b && b.d - a.d < FOLGA_DIR)) { if (C.dir && --C.dir.n < 0) C.dir = null; return; }
     if (!C.dir || C.dir.id !== a.id) C.dir = { id: a.id, n: 0, em: 0 };
-    if (++C.dir.n >= 3 && Date.now() - C.dir.em > 4000) { C.dir.em = Date.now(); C.desc = desc; C.em = Date.now(); C.fixo = true; env({ almk: 'rosto', id: a.id }); }
+    if (++C.dir.n >= 3 && Date.now() - C.dir.em > 4000) { C.dir.em = Date.now(); C.desc = desc; C.em = Date.now(); C.fixo = true; var g = C.gal.filter(function (x) { return x.id === a.id; })[0]; st('✅ Rosto reconhecido: ' + (g ? g.nome : '') + '. Se não entrar sozinho, digite o CPF.', 'ok', { id: a.id }); env({ almk: 'rosto', id: a.id }); }
   }
   function descFoto(url) {
     return new Promise(function (res) {
@@ -1011,6 +1017,8 @@
     if (e.source !== C.src) return;
     if (window.ALMK_GRV && /^(estado|atividade|camLigar|camDesligar|comparar|teclaAtualizar)$/.test(String(d.almk))) return;
     if (d.almk === 'estado') { if (O.on) return; M.tela = String(d.tela || ''); M.ult = Date.now(); if (M.tela !== 'inicio' && M.on) acordar('tela'); return; }
+    /* v3.4: reconhecida, mas o servidor não deixou entrar só pelo rosto (sem liberação ou opção desligada na guia Terminal) */
+    if (d.almk === 'rostoNao') { if (C.on) st('🙂 Rosto reconhecido, mas sem entrada direta. Digite o CPF.', 'ok'); return; }
     if (d.almk === 'entrou') { if (d.q && typeof d.q === 'object') entrou({ id: String(d.q.id || ''), nome: String(d.q.nome || '').slice(0, 120), guerra: String(d.q.guerra || '').slice(0, 60) }); return; }
     if (d.almk === 'atividade') { orientar(); M.ult = Date.now(); return; }
     if (d.almk === 'pacote' && d.p && d.p.ok && d.p.sal) { O.pac = d.p; gPut('pacote', d.p); return; }
